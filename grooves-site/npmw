@@ -2,7 +2,7 @@
 
 . .ntw.sh
 
-selectNode v26.13.1
+selectNode v26.14.0
 selectTool npm 12.2.3
 
 npm "$@"
