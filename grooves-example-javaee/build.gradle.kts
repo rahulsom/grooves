@@ -33,7 +33,8 @@ val deploymentArchive = tasks.war.flatMap { it.archiveFile }
 
 tasks.test {
     useJUnitPlatform()
-    inputs.files(deploymentArchive)
+    inputs
+        .files(deploymentArchive)
         .withPropertyName("deploymentArchive")
         .withNormalizer(ClasspathNormalizer::class.java)
     systemProperty("war.file.path", deploymentArchive.get().asFile.absolutePath)

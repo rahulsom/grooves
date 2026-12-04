@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.waena.published)
 }
 
-
 description = "APIs that help in computation of Grooves based Snapshots"
 
 dependencies {

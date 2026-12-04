@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.waena.published)
 }
 
-
 description = "Support for completeness of queries in Groovy code"
 
 dependencies {

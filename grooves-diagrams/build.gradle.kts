@@ -7,7 +7,6 @@ plugins {
     alias(libs.plugins.sass)
 }
 
-
 description = "Asciidoctor Extension to generate Event Sourcing Diagrams like those on https://rahulsom.github.io/grooves"
 
 dependencies {

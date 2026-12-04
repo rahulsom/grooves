@@ -4,7 +4,6 @@ plugins {
     id("groovy")
 }
 
-
 dependencies {
     compileOnly(libs.jetbrains.annotations)
 
