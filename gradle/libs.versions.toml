@@ -73,7 +73,6 @@ httpcomponents-client = { module = "org.apache.httpcomponents:httpclient", versi
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
 jakarta-annotation-api = { module = "jakarta.annotation:jakarta.annotation-api", version = "3.0.0" }
 jakarta-jaxb-api = { module = "jakarta.xml.bind:jakarta.xml.bind-api", version.ref = "jakarta-jaxb" }
-jakartaee-api = { module = "jakarta.platform:jakartaee-api", version = "10.0.0" }
 javaee-api = { module = "javax:javaee-api", version = "8.0.1" }
 jaxb-api = { module = "javax.xml.bind:jaxb-api", version.ref = "jaxb" }
 jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jba" }
