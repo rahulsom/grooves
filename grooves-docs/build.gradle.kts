@@ -29,46 +29,49 @@ asciidoc.toolchains.named<AsciidoctorjToolchain>("asciidoctorj") {
     }
 }
 
-val manual = asciidoc.publications.named("main") {
-    sourceSet {
-        setSourceDir(manualSource)
-        sources("index.adoc")
-        resources { include("*.css") }
-        attributes {
-            addAll(
-                mapOf(
-                    "sourcedir" to manualRoot.absolutePath,
-                    "includedir" to manualSource.absolutePath,
-                    "gradle-project-version" to manualVersion,
-                    "revnumber" to manualVersion,
-                    "toc" to "left",
-                    "icons" to "font",
-                    "stylesheet" to "grooves.css",
-                    "source-highlighter" to "rouge",
+val manual =
+    asciidoc.publications.named("main") {
+        sourceSet {
+            setSourceDir(manualSource)
+            sources("index.adoc")
+            resources { include("*.css") }
+            attributes {
+                addAll(
+                    mapOf(
+                        "sourcedir" to manualRoot.absolutePath,
+                        "includedir" to manualSource.absolutePath,
+                        "gradle-project-version" to manualVersion,
+                        "revnumber" to manualVersion,
+                        "toc" to "left",
+                        "icons" to "font",
+                        "stylesheet" to "grooves.css",
+                        "source-highlighter" to "rouge",
+                    ),
                 )
-            )
+            }
+        }
+        output("asciidoctorj", "html")
+    }
+
+val renderManual =
+    tasks.named<AsciidoctorTask>(manual.get().taskNameFor("html")) {
+        val generated = outputDir
+        // The publication directory is reused when rendering different versions.
+        doFirst {
+            val directory = generated.get().asFile
+            check(directory.deleteRecursively()) { "Could not clear generated manual directory $directory" }
         }
     }
-    output("asciidoctorj", "html")
-}
-
-val renderManual = tasks.named<AsciidoctorTask>(manual.get().taskNameFor("html")) {
-    val generated = outputDir
-    // The publication directory is reused when rendering different versions.
-    doFirst {
-        val directory = generated.get().asFile
-        check(directory.deleteRecursively()) { "Could not clear generated manual directory $directory" }
-    }
-}
 val renderedManual = renderManual.flatMap { it.outputDir }
 
-val exportManual = providers.gradleProperty("manualOutput").orNull?.let { output ->
-    tasks.register<Sync>("exportManual") {
-        dependsOn(renderManual)
-        from(renderedManual)
-        into(file(output))
+val exportManual =
+    providers.gradleProperty("manualOutput").orNull?.let { output ->
+        tasks.register<Sync>("exportManual") {
+            dependsOn(renderManual)
+            from(renderedManual)
+            into(file(output))
+        }
     }
-}
 
 tasks.register("asciidoctor") {
     group = "documentation"
@@ -83,7 +86,7 @@ gitPublish {
     password = System.getenv("GITHUB_TOKEN")
     contents {
         from(renderedManual) {
-            into("manual/${version}")
+            into("manual/$version")
         }
         if (System.getenv("GITHUB_REF_NAME") == "main" || System.getenv("BRANCH_NAME") == "main") {
             from(renderedManual) {
@@ -105,12 +108,14 @@ tasks.register("configureGit") {
     doFirst {
         // Set git user.name and user.email in GitHub Actions environment
         if (System.getenv("GITHUB_ACTIONS") == "true") {
-            val execResult1 = ProcessBuilder("git", "config", "--global", "user.name", "GitHub Actions")
-                .start()
-                .waitFor()
-            val execResult2 = ProcessBuilder("git", "config", "--global", "user.email", "actions@github.com")
-                .start()
-                .waitFor()
+            val execResult1 =
+                ProcessBuilder("git", "config", "--global", "user.name", "GitHub Actions")
+                    .start()
+                    .waitFor()
+            val execResult2 =
+                ProcessBuilder("git", "config", "--global", "user.email", "actions@github.com")
+                    .start()
+                    .waitFor()
 
             if (execResult1 != 0 || execResult2 != 0) {
                 println("Warning: Failed to set git config for GitHub Actions")

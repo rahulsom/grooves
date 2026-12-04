@@ -48,17 +48,18 @@ subprojects {
     normalization {
         runtimeClasspath {
             // Nebula writes build provenance to both the manifest and the module properties.
-            val provenance = listOf(
-                "Built-By",
-                "Build-Date",
-                "Build-Date-UTC",
-                "Build-Host",
-                "Build-Id",
-                "Build-Job",
-                "Build-Number",
-                "Build-Timezone",
-                "Build-Url",
-            )
+            val provenance =
+                listOf(
+                    "Built-By",
+                    "Build-Date",
+                    "Build-Date-UTC",
+                    "Build-Host",
+                    "Build-Id",
+                    "Build-Job",
+                    "Build-Number",
+                    "Build-Timezone",
+                    "Build-Url",
+                )
             metaInf {
                 provenance.forEach(::ignoreAttribute)
             }
@@ -73,16 +74,19 @@ subprojects {
 
     configure<CheckstyleExtension> {
         configFile = rootProject.file("gradle/checkstyle/checkstyle.xml")
-        toolVersion = rootProject.libs.versions.checkstyle.get()
+        toolVersion =
+            rootProject.libs.versions.checkstyle
+                .get()
         maxWarnings = 0
         maxErrors = 0
     }
 
     configure<TestLoggerExtension> {
-        theme = when (System.getProperty("idea.active")) {
-            "true" -> ThemeType.PLAIN_PARALLEL
-            else -> ThemeType.MOCHA_PARALLEL
-        }
+        theme =
+            when (System.getProperty("idea.active")) {
+                "true" -> ThemeType.PLAIN_PARALLEL
+                else -> ThemeType.MOCHA_PARALLEL
+            }
         slowThreshold = 5000
     }
 
@@ -117,13 +121,13 @@ subprojects {
     var theProject = project
     var projectPath = theProject.name
     while (theProject.parent != rootProject) {
-        projectPath = "${theProject.parent!!.name}-${projectPath}"
+        projectPath = "${theProject.parent!!.name}-$projectPath"
         theProject = theProject.parent!!
     }
 
     sonarqube {
         properties {
-            property("sonar.moduleKey", "com.github.rahulsom:grooves:${projectPath}")
+            property("sonar.moduleKey", "com.github.rahulsom:grooves:$projectPath")
         }
     }
 }
@@ -137,12 +141,15 @@ contacts {
     }
 }
 
-
 spotless {
     java {
         palantirJavaFormat()
         target("**/*.java")
         targetExclude("**/build/**/*.java")
+    }
+    kotlinGradle {
+        ktlint()
+        target("**/*.gradle.kts")
     }
     kotlin {
         ktlint()

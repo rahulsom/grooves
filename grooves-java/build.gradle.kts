@@ -3,7 +3,6 @@ plugins {
     alias(libs.plugins.waena.published)
 }
 
-
 description = "AspectJ Support for Java implementations of Grooves"
 
 dependencies {

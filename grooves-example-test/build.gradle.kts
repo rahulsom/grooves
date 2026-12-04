@@ -3,7 +3,6 @@ plugins {
     alias(libs.plugins.waena.published)
 }
 
-
 description = "Standard Tests for Grooves"
 
 dependencies {

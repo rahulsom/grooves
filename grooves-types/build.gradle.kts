@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.waena.published)
 }
 
-
 description = "Types that are used by Grooves to build an Event Sourcing system"
 
 dependencies {
