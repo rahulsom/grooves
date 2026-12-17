@@ -19,8 +19,8 @@ tlaplus {
 }
 
 tasks.named<Checkstyle>("checkstyleTest") {
-    // Formal Gradle generates this record with its own formatting.
-    exclude("com/github/rahulsom/grooves/formal/RevertReplayState.java")
+    // Formal Gradle generates these records with its own formatting.
+    exclude("com/github/rahulsom/grooves/formal/*State.java")
 }
 
 dependencies {
