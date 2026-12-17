@@ -8,6 +8,7 @@ awaitility = "4.4.0"
 beanutils = "1.11.0"
 checkstyle = "14.5.0"
 flyway = "13.14.0"
+formal-gradle = "0.1.0-rc.5"
 freefair-aspectj = "9.8.3"
 git-publish = "6.0.0"
 google-autoservice = "1.1.1"
@@ -118,6 +119,7 @@ xerces = { module = "xerces:xercesImpl", version.ref = "xerces" }
 [plugins]
 asciidoctor-jvm = { id = "org.asciidoctor.jvm", version.ref = "asciidoctor" }
 flyway = { id = "org.flywaydb.flyway", version.ref = "flyway" }
+formal-tlaplus = { id = "io.github.rahulsom.formal.tlaplus", version.ref = "formal-gradle" }
 git-publish = { id = "org.ajoberstar.git-publish", version.ref = "git-publish" }
 jooq = { id = "nu.studer.jooq", version.ref = "jooq" }
 kotlin-allopen = { id = "org.jetbrains.kotlin.plugin.allopen", version.ref = "kotlin" }

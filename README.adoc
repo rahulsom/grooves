@@ -29,6 +29,10 @@ Documentation can be found https://rahulsom.github.io/grooves/[here].
 A much simplified way of building Event-Sourced queries.
 This is the newer way of building queries.
 
+Run `./gradlew :grooves-core:check` for the module's tests and
+https://github.com/rahulsom/formal-gradle[formal verification].
+Run `./gradlew :grooves-core:tlc` to check the TLA+ model on its own.
+
 === grooves-types
 
 {central-prefix}grooves-types{central-middle}grooves-types{central-suffix}

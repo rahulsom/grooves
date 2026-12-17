@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.formal.tlaplus)
     alias(libs.plugins.logging.capabilities)
     alias(libs.plugins.post.compile.weaving)
     alias(libs.plugins.waena.published)
@@ -10,6 +11,17 @@ loggingCapabilities {
 }
 
 description = "Simpler implementation of Grooves"
+
+tlaplus {
+    repository()
+    exportStates.set(true)
+    bindingPackage.set("com.github.rahulsom.grooves.formal")
+}
+
+tasks.named<Checkstyle>("checkstyleTest") {
+    // Formal Gradle generates this record with its own formatting.
+    exclude("com/github/rahulsom/grooves/formal/RevertReplayState.java")
+}
 
 dependencies {
     annotationProcessor(libs.lombok)
