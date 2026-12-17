@@ -1,6 +1,9 @@
 ---- MODULE RevertReplay ----
 EXTENDS Integers, Sequences
 
+\* Checks that replay terminates and preserves the order of active events for
+\* one aggregate with up to MaxEvents events and a nonempty suffix after the cache.
+\* Reverts can target earlier reverts or force a replay from the start.
 CONSTANT MaxEvents
 VARIABLES history, cachedThrough, cachedApplied, replayFrom, reverts, forwards, applied, done
 
