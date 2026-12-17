@@ -3,9 +3,9 @@ name: Build
 on:
   workflow_dispatch:
   pull_request:
-    branches: ["*"]
+    branches: ["**"]
   push:
-    branches: ["*"]
+    branches: ["**"]
     tags:
       - "v*"
 
