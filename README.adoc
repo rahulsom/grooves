@@ -29,6 +29,15 @@ Documentation can be found https://rahulsom.github.io/grooves/[here].
 A much simplified way of building Event-Sourced queries.
 This is the newer way of building queries.
 
+Run `./gradlew :grooves-core:check` to model-check event replay with
+https://github.com/rahulsom/formal-gradle[Formal Gradle] and replay the completed cases through the Java query.
+The link:grooves-core/src/main/tlaplus/RevertReplay.tla[TLA+ model] checks that replay terminates and preserves the ordered
+sequence of active events, including when a revert targets an earlier revert or requires rebuilding a cached snapshot.
+It covers one aggregate with up to five events, at least one event after the cache boundary, and at most one direct revert
+per event.
+Run `./gradlew :grooves-core:tlc` for the model check alone.
+TLC logs are written under `grooves-core/build/reports/tlaplus`.
+
 === grooves-types
 
 {central-prefix}grooves-types{central-middle}grooves-types{central-suffix}
