@@ -17,4 +17,16 @@ public interface SnapshotProvider<AggregateT, VersionOrTimestampT, SnapshotT> {
      */
     @Trace
     SnapshotT invoke(AggregateT aggregate, VersionOrTimestampT versionOrTimestamp);
+
+    /**
+     * Reports whether a snapshot contains only its own aggregate's history and that history
+     * has no merge markers through the snapshot version, including reverted markers.
+     * Providers that persist this information can opt in to checking only the event suffix.
+     *
+     * @param snapshot a previously stored snapshot
+     * @return true when the provider can establish both conditions
+     */
+    default boolean hasMergeFreePrefix(SnapshotT snapshot) {
+        return false;
+    }
 }

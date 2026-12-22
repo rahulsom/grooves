@@ -1,10 +1,13 @@
 package com.github.rahulsom.grooves;
 
+import com.github.rahulsom.grooves.GroovesQueryBuilder.GroovesQueryBuilderBuilder;
+import com.github.rahulsom.grooves.functions.SnapshotProvider;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NonNull;
@@ -69,6 +72,32 @@ public class AcceptanceTestFixture {
      */
     @NotNull
     public static GroovesQuery<Aggregate, Integer, Snapshot> createQuery(Storable... objects) {
+        return createQueryWithReadObserver(aggregates -> {}, objects);
+    }
+
+    static GroovesQuery<Aggregate, Integer, Snapshot> createQueryWithReadObserver(
+            Consumer<List<Aggregate>> readObserver, Storable... objects) {
+        return queryBuilder(readObserver, objects).build().toQuery();
+    }
+
+    static SnapshotProvider<Aggregate, Integer, Snapshot> mergeFreeSnapshot(Snapshot snapshot) {
+        return new SnapshotProvider<>() {
+            @Override
+            public Snapshot invoke(Aggregate aggregate, Integer at) {
+                return aggregate.getId() == snapshot.getAggregateId() && (at == null || at >= snapshot.getVersion())
+                        ? snapshot
+                        : null;
+            }
+
+            @Override
+            public boolean hasMergeFreePrefix(Snapshot candidate) {
+                return candidate == snapshot;
+            }
+        };
+    }
+
+    static GroovesQueryBuilderBuilder<Aggregate, Integer, Snapshot, Event, Integer> queryBuilder(
+            Consumer<List<Aggregate>> readObserver, Storable... objects) {
         final var knownSnapshots = Arrays.stream(objects)
                 .filter(Snapshot.class::isInstance)
                 .map(it -> (Snapshot) it)
@@ -86,11 +115,14 @@ public class AcceptanceTestFixture {
                         .findFirst()
                         .orElse(null))
                 .emptySnapshotProvider(aggregate -> new Snapshot(aggregate.getId(), 0, "", new ArrayList<>()))
-                .eventsProvider((aggregates, version, lastSnapshot) -> events.stream()
-                        .filter(it -> aggregates.stream().anyMatch(x -> it.getAggregateId() == x.getId())
-                                && (version == null || it.getVersion() <= version)
-                                && it.getVersion() > lastSnapshot.getVersion())
-                        .sorted(Comparator.comparing(Event::getVersion)))
+                .eventsProvider((aggregates, version, lastSnapshot) -> {
+                    readObserver.accept(aggregates);
+                    return events.stream()
+                            .filter(it -> aggregates.stream().anyMatch(x -> it.getAggregateId() == x.getId())
+                                    && (version == null || it.getVersion() <= version)
+                                    && it.getVersion() > lastSnapshot.getVersion())
+                            .sorted(Comparator.comparing(Event::getVersion));
+                })
                 .exceptionHandler((exception, snapshot, event) -> {
                     snapshot.setSummary(snapshot.getSummary() + exception.getMessage() + ",");
                     return EventApplyOutcome.CONTINUE;
@@ -115,8 +147,6 @@ public class AcceptanceTestFixture {
                         .filter(it -> it.getId() == Integer.parseInt(event.data))
                         .findAny()
                         .orElse(null))
-                .eventIdProvider(Event::getId)
-                .build()
-                .toQuery();
+                .eventIdProvider(Event::getId);
     }
 }

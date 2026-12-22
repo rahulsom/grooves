@@ -1,14 +1,20 @@
 package com.github.rahulsom.grooves;
 
 import static com.github.rahulsom.grooves.AcceptanceTestFixture.createQuery;
+import static com.github.rahulsom.grooves.AcceptanceTestFixture.mergeFreeSnapshot;
+import static com.github.rahulsom.grooves.AcceptanceTestFixture.queryBuilder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.github.rahulsom.grooves.AcceptanceTestFixture.Aggregate;
 import com.github.rahulsom.grooves.AcceptanceTestFixture.Event;
+import com.github.rahulsom.grooves.AcceptanceTestFixture.Snapshot;
+import com.github.rahulsom.grooves.AcceptanceTestFixture.Storable;
 import com.github.rahulsom.grooves.formal.MergeReplayState;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 
 class MergeReplayConformanceTest {
     private static final int SOURCE = 1;
@@ -16,9 +22,20 @@ class MergeReplayConformanceTest {
 
     @Test
     void matchesCompletedTlcQueries() {
-        try (var states = MergeReplayState.stream()) {
+        try (var quiet = MDC.putCloseable("bulkReplay", "true");
+                var states = MergeReplayState.stream()) {
             var completed = states.filter(MergeReplayState::done).distinct().toList();
-            assertThat(completed).isNotEmpty();
+            assertThat(completed)
+                    .anyMatch(state ->
+                            state.sourceCacheThrough() > 0 && state.sourceCacheThrough() == state.queryVersion())
+                    .anyMatch(state -> state.sourceCacheThrough() > 0 && state.queryVersion() >= state.mergeVersion());
+            var followed = completed.stream()
+                    .filter(state -> state.followRedirect() && state.queryVersion() >= state.mergeVersion())
+                    .toList();
+            assertThat(followed)
+                    .anyMatch(state -> state.cacheThrough() == 0)
+                    .anyMatch(state -> state.cacheThrough() > 0 && state.cacheThrough() < state.mergeVersion())
+                    .anyMatch(state -> state.cacheThrough() == state.mergeVersion());
             completed.forEach(this::assertQuery);
         }
     }
@@ -38,8 +55,21 @@ class MergeReplayConformanceTest {
         events.add(new Event(
                 deprecatesId, TARGET, EventType.Deprecates, state.mergeVersion(), SOURCE + "," + deprecatedById));
 
-        var result = createQuery(events.toArray(Event[]::new))
-                .computeSnapshot(new Aggregate(SOURCE), state.queryVersion(), state.followRedirect());
+        var query = createQuery(events.toArray(Event[]::new));
+        var result = query.computeSnapshot(new Aggregate(SOURCE), state.queryVersion(), state.followRedirect());
+        if (state.sourceCacheThrough() > 0) {
+            var cache = query.computeSnapshot(new Aggregate(SOURCE), state.sourceCacheThrough());
+            var cachedQuery = queryBuilder(aggregates -> {}, events.toArray(Event[]::new))
+                    .snapshotProvider(mergeFreeSnapshot(cache))
+                    .build()
+                    .toQuery();
+            var actual =
+                    cachedQuery.computeSnapshot(new Aggregate(SOURCE), state.queryVersion(), state.followRedirect());
+            assertThat(actual)
+                    .as("source cache equivalence for %s", state)
+                    .usingRecursiveComparison()
+                    .isEqualTo(result);
+        }
         assertThat(result instanceof GroovesResult.Redirect<?, ?, ?>)
                 .as("result type for %s", state)
                 .isEqualTo(state.redirected());
@@ -67,7 +97,27 @@ class MergeReplayConformanceTest {
                 assertThat(snapshot.getDeprecatedAggregates())
                         .as("deprecated aggregates for %s", state)
                         .containsExactly(expectedDeprecated);
+
+                if (state.cacheThrough() > 0) {
+                    var targetCache = query.computeSnapshot(new Aggregate(TARGET), state.cacheThrough());
+                    assertCacheEquivalent(state, events, targetCache, snapshot);
+                    if (state.cacheThrough() == state.mergeVersion()) {
+                        var mergedCache = query.computeSnapshot(new Aggregate(SOURCE), state.cacheThrough());
+                        assertCacheEquivalent(state, events, mergedCache, snapshot);
+                    }
+                }
             }
         }
+    }
+
+    private void assertCacheEquivalent(MergeReplayState state, List<Event> events, Snapshot cache, Snapshot expected) {
+        var records = new ArrayList<Storable>(events);
+        records.add(cache);
+        var actual = createQuery(records.toArray(Storable[]::new))
+                .computeSnapshot(new Aggregate(SOURCE), state.queryVersion());
+        assertThat(actual)
+                .as("replay with %s containing %s for %s", cache, cache.getSummary(), state)
+                .usingRecursiveComparison()
+                .isEqualTo(expected);
     }
 }
