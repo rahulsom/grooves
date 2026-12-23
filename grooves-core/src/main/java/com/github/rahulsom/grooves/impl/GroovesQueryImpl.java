@@ -21,9 +21,10 @@ import com.github.rahulsom.grooves.functions.SnapshotVersioner;
 import com.github.rahulsom.grooves.logging.IndentedLogging;
 import com.github.rahulsom.grooves.logging.Trace;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -68,29 +69,50 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
     @Override
     public GroovesResult<SnapshotT, AggregateT, VersionOrTimestampT> computeSnapshot(
             AggregateT aggregate, VersionOrTimestampT at, boolean redirect) {
-        final var providedSnapshot = snapshotProvider.invoke(aggregate, at);
-        final var snapshot = providedSnapshot != null ? providedSnapshot : emptySnapshotProvider.invoke(aggregate);
-        final var events =
-                eventsProvider.invoke(List.of(aggregate), at, snapshot).toList();
-
-        return computeSnapshotImpl(events, snapshot, List.of(aggregate), at, redirect, (c, s) -> {
-            if (s != null) {
-                log.trace("{} -> {}", c.data, s);
+        final var aggregates = List.of(aggregate);
+        var snapshot = snapshotProvider.invoke(aggregate, at);
+        List<EventT> events = null;
+        if (snapshot != null && snapshotProvider.hasMergeFreePrefix(snapshot)) {
+            events = eventsProvider.invoke(aggregates, at, snapshot).toList();
+            if (events.stream().anyMatch(this::isMergeMarker)) {
+                snapshot = null;
+                events = null;
             }
-            IndentedLogging.stepOut();
-        });
+        } else if (snapshot != null && hasMergeEvents(aggregate, at)) {
+            // A snapshot's version cannot distinguish a direct query from one that followed a redirect.
+            snapshot = null;
+        }
+        final var fromCache = snapshot != null;
+        if (!fromCache) {
+            snapshot = emptySnapshotProvider.invoke(aggregate);
+        }
+        if (events == null) {
+            events = eventsProvider.invoke(aggregates, at, snapshot).toList();
+        }
+
+        return computeSnapshotImpl(
+                events, snapshot, new ReplayScope<>(aggregates, Set.of()), at, redirect, fromCache, (c, s) -> {
+                    if (s != null) {
+                        log.trace("{} -> {}", c.data, s);
+                    }
+                    IndentedLogging.stepOut();
+                });
     }
 
     private record CallIdentifier(String data) {}
 
+    private record ReplayScope<A, I>(List<A> aggregates, Set<I> followedMarkers) {}
+
     private GroovesResult<SnapshotT, AggregateT, VersionOrTimestampT> computeSnapshotImpl(
             List<EventT> events,
             SnapshotT snapshot,
-            List<AggregateT> aggregates,
+            ReplayScope<AggregateT, EventIdT> scope,
             VersionOrTimestampT at,
             boolean redirect,
+            boolean fromCache,
             BiConsumer<CallIdentifier, SnapshotT> beforeReturn) {
         final var indent = IndentedLogging.indent();
+        final var aggregates = scope.aggregates();
 
         final var callIdentifier = new CallIdentifier("%scomputeSnapshotImpl(<... %d items>, %s, %s, %s)"
                 .formatted(indent, events.size(), snapshot, aggregates, at));
@@ -105,10 +127,14 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
             beforeReturn.accept(c, s);
             IndentedLogging.stepOut();
         };
-        if (revertsExistOutsideEvents(revertEvents, indent, forwardEvents)) {
+        if (revertsRequireReplay(revertEvents, indent, forwardEvents)) {
+            if (!fromCache) {
+                beforeReturn.accept(callIdentifier, null);
+                throw new IllegalStateException("A revert targets an event outside the full replay history");
+            }
             final var snapshot1 = emptySnapshotProvider.invoke(aggregates.getFirst());
             final var events1 = eventsProvider.invoke(aggregates, at, snapshot1).toList();
-            return computeSnapshotImpl(events1, snapshot1, aggregates, at, redirect, beforeReturnWithLogger);
+            return computeSnapshotImpl(events1, snapshot1, scope, at, redirect, false, beforeReturnWithLogger);
         }
 
         removeDeprecatedForwardEvents(snapshot, forwardEvents);
@@ -124,29 +150,70 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
                     }
                     case DeprecatedBy -> {
                         final var ret = deprecatedByProvider.invoke(event);
+
+                        if (!redirect) {
+                            final var redirectVersion = eventVersioner.invoke(getRefEvent(ret));
+                            beforeReturn.accept(callIdentifier, null);
+                            return new GroovesResult.Redirect<>(ret.aggregate(), redirectVersion);
+                        }
+
                         log.debug(
                                 "{}  ...The aggregate was deprecated by {}. Recursing to compute snapshot for it...",
                                 indent,
                                 ret.aggregate());
-                        final var refEvent = getRefEvent(ret);
-
-                        final var redirectVersion = eventVersioner.invoke(refEvent);
-                        var otherSnapshot = Optional.ofNullable(
-                                        snapshotProvider.invoke(ret.aggregate(), redirectVersion))
-                                .orElseGet(() -> emptySnapshotProvider.invoke(ret.aggregate()));
+                        // A target snapshot's version does not tell us which source events it includes.
+                        final var otherSnapshot = emptySnapshotProvider.invoke(ret.aggregate());
                         final var newAggregates = new ArrayList<>(List.of(ret.aggregate()));
                         newAggregates.addAll(aggregates);
-                        final var newEvents = eventsProvider
-                                .invoke(newAggregates, redirectVersion, otherSnapshot)
+                        var replayAt = at;
+                        var newEvents = eventsProvider
+                                .invoke(newAggregates, replayAt, otherSnapshot)
                                 .toList();
-                        if (redirect) {
-                            final var finalAggregates = new ArrayList<>(aggregates);
-                            finalAggregates.add(ret.aggregate());
-                            return computeSnapshotImpl(
-                                    newEvents, otherSnapshot, finalAggregates, at, true, beforeReturnWithLogger);
-                        } else {
-                            return new GroovesResult.Redirect<>(ret.aggregate(), redirectVersion);
+                        final var expandsCutoff = !containsEvent(newEvents, ret.eventId());
+                        if (expandsCutoff) {
+                            // The two markers can have different positions. Preserve replay at the
+                            // counterpart's position when it is beyond the requested cutoff.
+                            replayAt = eventVersioner.invoke(getRefEvent(ret));
+                            newEvents = eventsProvider
+                                    .invoke(newAggregates, replayAt, otherSnapshot)
+                                    .toList();
                         }
+                        final var outgoingId = eventIdProvider.invoke(event);
+                        final var followedMarkers = new HashSet<>(scope.followedMarkers());
+                        followedMarkers.add(outgoingId);
+                        followedMarkers.add(ret.eventId());
+                        final var revertedMarkers = revertedMergeMarkers(newEvents, followedMarkers);
+                        if (!revertedMarkers.isEmpty()) {
+                            if (revertedMarkers.contains(outgoingId)
+                                    || revertedMarkers.contains(ret.eventId())
+                                    || !expandsCutoff) {
+                                continue;
+                            }
+                            // The expanded history invalidates an earlier hop, so reroute from the original aggregate.
+                            final var original = aggregates.getLast();
+                            final var originalSnapshot = emptySnapshotProvider.invoke(original);
+                            final var originalScope =
+                                    new ReplayScope<AggregateT, EventIdT>(List.of(original), Set.of());
+                            final var originalEvents = eventsProvider
+                                    .invoke(originalScope.aggregates(), replayAt, originalSnapshot)
+                                    .toList();
+                            return computeSnapshotImpl(
+                                    originalEvents,
+                                    originalSnapshot,
+                                    originalScope,
+                                    replayAt,
+                                    true,
+                                    false,
+                                    beforeReturnWithLogger);
+                        }
+                        return computeSnapshotImpl(
+                                newEvents,
+                                otherSnapshot,
+                                new ReplayScope<>(newAggregates, followedMarkers),
+                                replayAt,
+                                true,
+                                false,
+                                beforeReturnWithLogger);
                     }
                     case Revert -> {
                         beforeReturn.accept(callIdentifier, null);
@@ -166,8 +233,10 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
             }
         }
 
-        var versionOrTimestamp = eventVersioner.invoke(events.getLast());
-        snapshotVersioner.invoke(snapshot, versionOrTimestamp);
+        if (!events.isEmpty()) {
+            var versionOrTimestamp = eventVersioner.invoke(events.getLast());
+            snapshotVersioner.invoke(snapshot, versionOrTimestamp);
+        }
 
         beforeReturn.accept(callIdentifier, snapshot);
         return new GroovesResult.Success<>(snapshot);
@@ -181,6 +250,35 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
                 .filter(e -> Objects.equals(eventIdProvider.invoke(e), ret.eventId()))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    private boolean hasMergeEvents(AggregateT aggregate, VersionOrTimestampT at) {
+        return eventsProvider.hasMergeEvents(aggregate, at).orElseGet(() -> {
+            try (var history = eventsProvider.invoke(List.of(aggregate), at, emptySnapshotProvider.invoke(aggregate))) {
+                return history.anyMatch(this::isMergeMarker);
+            }
+        });
+    }
+
+    private boolean isMergeMarker(EventT event) {
+        var type = eventClassifier.invoke(event);
+        return type == EventType.Deprecates || type == EventType.DeprecatedBy;
+    }
+
+    private Set<EventIdT> revertedMergeMarkers(List<EventT> events, Set<EventIdT> markerIds) {
+        final var reverts = new ArrayList<EventT>();
+        final var active = new ArrayList<EventT>();
+        classifyEventsByDirection(events, reverts, active);
+        if (reverts.isEmpty() || revertsRequireReplay(reverts, IndentedLogging.indent(), active)) {
+            return Set.of();
+        }
+        return markerIds.stream()
+                .filter(id -> !containsEvent(active, id) && containsEvent(events, id))
+                .collect(Collectors.toSet());
+    }
+
+    private boolean containsEvent(List<EventT> events, EventIdT id) {
+        return events.stream().anyMatch(event -> Objects.equals(eventIdProvider.invoke(event), id));
     }
 
     private void removeDeprecatedForwardEvents(SnapshotT snapshot, ArrayList<EventT> forwardEvents) {
@@ -207,23 +305,25 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
         }
     }
 
-    private boolean revertsExistOutsideEvents(
+    private boolean revertsRequireReplay(
             ArrayList<EventT> revertEvents, String indent, ArrayList<EventT> forwardEvents) {
+        var canceled = new HashSet<EventT>();
         while (!revertEvents.isEmpty()) {
             var mostRecentRevert = revertEvents.removeLast();
             var revertedEvent = revertedEventProvider.invoke(mostRecentRevert);
 
             if (revertEvents.remove(revertedEvent)) {
+                canceled.add(revertedEvent);
                 log.debug("{}  ...Reverting revertEvent {} based on {}", indent, revertedEvent, mostRecentRevert);
-            } else {
-                if (forwardEvents.remove(revertedEvent)) {
-                    log.debug("{}  ...Reverting forwardEvent {} based on {}", indent, revertedEvent, mostRecentRevert);
-                } else {
-                    var problem = "There is an event that needs to be reverted but part of " + "the last snapshot - "
-                            + revertedEvent;
-                    log.debug("{}  ...{}. Recursing with older snapshot...", indent, problem);
-                    return true;
-                }
+            } else if (forwardEvents.remove(revertedEvent)) {
+                canceled.add(revertedEvent);
+                log.debug("{}  ...Reverting forwardEvent {} based on {}", indent, revertedEvent, mostRecentRevert);
+            } else if (!canceled.contains(revertedEvent)) {
+                log.debug(
+                        "{}  ...Reverted event {} is outside the replay suffix. Replaying from scratch.",
+                        indent,
+                        revertedEvent);
+                return true;
             }
         }
         return false;

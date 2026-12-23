@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 
 class ChainedMergeConformanceTest {
     private static final int A = 1;
@@ -17,26 +18,117 @@ class ChainedMergeConformanceTest {
     private static final int C = 3;
 
     @Test
-    void matchesTheObservedRedirectBoundary() {
-        try (var states = ChainedMergeState.stream()) {
+    void matchesReplayAtTheCounterpartAndRequestedVersions() {
+        try (var quiet = MDC.putCloseable("bulkReplay", "true");
+                var states = ChainedMergeState.stream()) {
             var completed = states.filter(ChainedMergeState::done).distinct().toList();
-            assertThat(completed).isNotEmpty();
+            assertThat(completed)
+                    .anyMatch(state -> state.followRedirect() && state.at() < state.firstMerge())
+                    .anyMatch(state -> state.followRedirect()
+                            && state.at() >= state.firstMerge()
+                            && state.at() < state.firstCounterpart())
+                    .anyMatch(state -> state.followRedirect()
+                            && state.at() >= state.secondMerge()
+                            && state.at() < state.secondCounterpart())
+                    .anyMatch(state -> state.followRedirect()
+                            && state.secondMerge() < state.secondCounterpart()
+                            && state.at() == state.secondCounterpart())
+                    .anyMatch(state -> state.followRedirect()
+                            && state.secondMerge() < state.secondCounterpart()
+                            && state.at() > state.secondCounterpart())
+                    .anyMatch(state -> state.followRedirect()
+                            && state.firstCounterpart() < state.firstMerge()
+                            && state.secondCounterpart() < state.secondMerge()
+                            && state.at() >= state.secondMerge())
+                    .anyMatch(state -> state.followRedirect()
+                            && state.at() == 3
+                            && state.firstMerge() == 3
+                            && state.firstCounterpart() == 4
+                            && state.secondMerge() == 4
+                            && state.secondCounterpart() == 2
+                            && !state.firstReverted()
+                            && !state.secondReverted()
+                            && !state.firstOutgoingReverted()
+                            && !state.secondOutgoingReverted()
+                            && !state.earlierLinkUndone())
+                    .anyMatch(state ->
+                            state.earlierLinkUndone() && state.followRedirect() && state.at() == state.secondMerge())
+                    .anyMatch(state -> state.followRedirect()
+                            && state.firstReverted()
+                            && state.at() == state.firstMerge()
+                            && state.at() < state.firstCounterpart())
+                    .anyMatch(state -> state.followRedirect()
+                            && !state.firstReverted()
+                            && state.secondReverted()
+                            && state.at() == state.secondMerge()
+                            && state.at() < state.secondCounterpart())
+                    .anyMatch(state -> state.followRedirect()
+                            && state.firstOutgoingReverted()
+                            && state.at() == 2
+                            && state.firstMerge() == 2
+                            && state.firstCounterpart() == 4)
+                    .anyMatch(state -> state.followRedirect()
+                            && !state.firstReverted()
+                            && !state.firstOutgoingReverted()
+                            && state.secondOutgoingReverted()
+                            && state.at() == state.secondMerge()
+                            && state.at() < state.secondCounterpart() - 1)
+                    .anyMatch(state -> !state.followRedirect()
+                            && state.at() >= state.firstMerge()
+                            && state.at() < state.firstCounterpart());
             completed.forEach(this::assertQuery);
         }
     }
 
+    @Test
+    void followsRedirectWhenCounterpartIsAfterTheCutoff() {
+        int outgoing = eventId(A, 2);
+        int counterpart = eventId(B, 3);
+        var query = createQuery(
+                new Event(eventId(A, 1), A, EventType.Normal, 1, "a1"),
+                new Event(eventId(B, 1), B, EventType.Normal, 1, "b1"),
+                new Event(outgoing, A, EventType.DeprecatedBy, 2, B + "," + counterpart),
+                new Event(counterpart, B, EventType.Deprecates, 3, A + "," + outgoing),
+                new Event(eventId(B, 4), B, EventType.Normal, 4, "b4"));
+
+        var snapshot = query.computeSnapshot(new Aggregate(A), 2);
+        assertThat(snapshot.getAggregateId()).isEqualTo(B);
+        assertThat(snapshot.getVersion()).isEqualTo(3);
+        assertThat(snapshot.getSummary()).isEqualTo("a1,b1,");
+        assertThat(snapshot.getDeprecatedAggregates()).containsExactly(Integer.toString(A));
+    }
+
     private void assertQuery(ChainedMergeState state) {
         var events = new ArrayList<Event>();
-        addMerge(events, A, B, state.firstMerge());
-        addMerge(events, B, C, state.secondMerge());
-        for (int version = 1; version <= Math.max(state.at(), state.secondMerge()); version++) {
+        var first = addMerge(events, A, B, state.firstMerge(), state.firstCounterpart());
+        var second = addMerge(events, B, C, state.secondMerge(), state.secondCounterpart());
+        if (state.firstReverted()) {
+            addRevert(events, B, state.firstCounterpart(), first.counterpart());
+        }
+        if (state.secondReverted()) {
+            addRevert(events, C, state.secondCounterpart(), second.counterpart());
+        }
+        if (state.firstOutgoingReverted()) {
+            addRevert(events, A, state.firstCounterpart() - 1, first.outgoing());
+        }
+        if (state.secondOutgoingReverted()) {
+            addRevert(events, B, state.secondCounterpart() - 1, second.outgoing());
+        }
+        if (state.earlierLinkUndone()) {
+            int undoAt = state.secondCounterpart() - 1;
+            addRevert(events, A, undoAt, first.outgoing());
+            addRevert(events, B, undoAt, first.counterpart());
+        }
+        var markerSlots = events.stream()
+                .map(marker -> eventId(marker.getAggregateId(), marker.getVersion()))
+                .collect(Collectors.toSet());
+        int lastMarker = Math.max(state.secondMerge(), state.secondCounterpart());
+        for (int version = 1; version <= Math.max(state.at(), lastMarker) + 1; version++) {
             for (int aggregate : List.of(A, B, C)) {
-                if ((version == state.firstMerge() && aggregate != C)
-                        || (version == state.secondMerge() && aggregate != A)) {
-                    continue;
-                }
                 int id = eventId(aggregate, version);
-                events.add(new Event(id, aggregate, EventType.Normal, version, Integer.toString(id)));
+                if (!markerSlots.contains(id)) {
+                    events.add(new Event(id, aggregate, EventType.Normal, version, Integer.toString(id)));
+                }
             }
         }
 
@@ -73,11 +165,21 @@ class ChainedMergeConformanceTest {
         }
     }
 
-    private void addMerge(List<Event> events, int source, int target, int version) {
-        int deprecatedById = eventId(source, version);
-        int deprecatesId = eventId(target, version);
-        events.add(new Event(deprecatedById, source, EventType.DeprecatedBy, version, target + "," + deprecatesId));
-        events.add(new Event(deprecatesId, target, EventType.Deprecates, version, source + "," + deprecatedById));
+    private record MergeMarkers(int outgoing, int counterpart) {}
+
+    private MergeMarkers addMerge(
+            List<Event> events, int source, int target, int sourceVersion, int counterpartVersion) {
+        int deprecatedById = -events.size() - 1;
+        int deprecatesId = deprecatedById - 1;
+        events.add(
+                new Event(deprecatedById, source, EventType.DeprecatedBy, sourceVersion, target + "," + deprecatesId));
+        events.add(new Event(
+                deprecatesId, target, EventType.Deprecates, counterpartVersion, source + "," + deprecatedById));
+        return new MergeMarkers(deprecatedById, deprecatesId);
+    }
+
+    private void addRevert(List<Event> events, int owner, int version, int target) {
+        events.add(new Event(-events.size() - 1, owner, EventType.Revert, version, Integer.toString(target)));
     }
 
     private int eventId(int aggregate, int version) {

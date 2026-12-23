@@ -44,14 +44,14 @@ Replay ==
                   THEN SelectSeq(events, LAMBDA e : e # Undo(queried) /\ e # Marker(queried))
                   ELSE events
         follow == Has(active, Marker(Source))
-        replayed == IF follow THEN Read({Source, Target}, 0, MergeAt) ELSE active
+        replayed == IF follow THEN Read({Source, Target}, 0, at) ELSE active
         recordedMerge == Has(replayed, Marker(Target))
         retainedCache == cached /\ ~rebuild
         cacheEvents == IF retainedCache
                        THEN RemovePair(Read(IF cacheFrom = Source THEN {Source, Target} ELSE {Target}, 0, MergeAt))
                        ELSE <<>>
     IN [aggregate |-> IF follow THEN Target ELSE queried,
-        version   |-> IF follow THEN MergeAt ELSE Version(events[Len(events)]),
+        version   |-> IF follow THEN Version(replayed[Len(replayed)]) ELSE Version(events[Len(events)]),
         events    |-> cacheEvents \o (IF recordedMerge THEN RemovePair(replayed) ELSE replayed),
         merge     |-> retainedCache \/ recordedMerge]
 
@@ -74,8 +74,8 @@ Next == UNCHANGED vars
 SnapshotMatchesHistory ==
     IF queried = Source /\ at \in MergeAt..(UndoAt - 1)
     THEN /\ resultAggregate = Target
-         /\ resultVersion = MergeAt
-         /\ applied = <<Id(Source, 1), Id(Target, 1)>>
+         /\ resultVersion = (IF at = 3 /\ (Has(sourceVersions, 3) \/ Has(targetVersions, 3)) THEN 3 ELSE MergeAt)
+         /\ applied = RemovePair(Read({Source, Target}, 0, at))
          /\ deprecated
     ELSE LET visible == SelectSeq(Versions(queried), LAMBDA v : v <= at)
              lastNormal == visible[Len(visible)]

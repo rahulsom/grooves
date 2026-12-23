@@ -12,13 +12,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 
 class RevertReplayConformanceTest {
     @Test
     void matchesCompletedTlcReplays() {
-        try (var states = RevertReplayState.stream()) {
+        try (var quiet = MDC.putCloseable("bulkReplay", "true");
+                var states = RevertReplayState.stream()) {
             var completed = states.filter(RevertReplayState::done).distinct().toList();
-            assertThat(completed).isNotEmpty();
+            assertThat(completed)
+                    .anyMatch(state -> state.history().isEmpty())
+                    .anyMatch(state -> state.cachedThrough() > 0
+                            && state.cachedThrough() == state.history().size())
+                    .anyMatch(state -> state.history().equals(List.of(0, 1, 1, 2)) && state.cachedThrough() == 1);
             completed.forEach(this::assertReplay);
         }
     }

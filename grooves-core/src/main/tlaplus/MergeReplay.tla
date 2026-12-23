@@ -2,13 +2,14 @@
 EXTENDS Integers, Sequences
 
 \* A single merge with reciprocal markers at the same version. The query starts
-\* at the source aggregate with an empty snapshot. Each other version has at
-\* most one normal event, possibly belonging to an unrelated aggregate.
+\* at the source aggregate with an empty or known merge-free snapshot. The store
+\* may hold a target snapshot from before the merge or at the merge itself. Each other version
+\* has at most one normal event, possibly belonging to an unrelated aggregate.
 CONSTANT MaxVersion
-VARIABLES owners, mergeVersion, queryVersion, followRedirect, events,
+VARIABLES owners, mergeVersion, queryVersion, followRedirect, cacheThrough, sourceCacheThrough, events,
           resultAggregate, resultVersion, redirected, applied, deprecated, done
 
-vars == <<owners, mergeVersion, queryVersion, followRedirect, events,
+vars == <<owners, mergeVersion, queryVersion, followRedirect, cacheThrough, sourceCacheThrough, events,
           resultAggregate, resultVersion, redirected, applied, deprecated, done>>
 
 Source == 1
@@ -18,6 +19,9 @@ DeprecatedBy == MaxVersion + 1
 Deprecates == MaxVersion + 2
 
 EventVersion(event) == IF event <= MaxVersion THEN event ELSE mergeVersion
+
+NormalEvents(aggregates, through) ==
+    SelectSeq([v \in 1..through |-> v], LAMBDA v : owners[v] \in aggregates)
 
 RECURSIVE ReadEvents(_, _)
 ReadEvents(aggregates, through) ==
@@ -31,6 +35,8 @@ ReadEvents(aggregates, through) ==
            ELSE IF owners[through] \in aggregates THEN Append(prefix, through)
                 ELSE prefix
 
+Contains(stream, event) == \E i \in DOMAIN stream : stream[i] = event
+
 Init ==
     /\ mergeVersion \in 3..(MaxVersion - 1)
     /\ owners \in [(1..MaxVersion) -> {0, Source, Target, Unrelated}]
@@ -38,17 +44,24 @@ Init ==
     /\ \A aggregate \in {Source, Target} :
            \E i \in 1..(mergeVersion - 1) : owners[i] = aggregate
     /\ queryVersion \in 1..MaxVersion
-    /\ events = ReadEvents({Source}, queryVersion)
-    /\ events # <<>>
+    /\ sourceCacheThrough \in {0} \cup
+           {v \in 1..(mergeVersion - 1) : owners[v] = Source /\ v <= queryVersion}
+    /\ LET history == ReadEvents({Source}, queryVersion)
+           suffix == SelectSeq(history, LAMBDA e : EventVersion(e) > sourceCacheThrough)
+           rebuild == Contains(suffix, DeprecatedBy)
+           cachedThrough == IF rebuild THEN 0 ELSE sourceCacheThrough
+       IN /\ events = (IF rebuild THEN history ELSE suffix)
+          /\ resultVersion = cachedThrough
+          /\ applied = NormalEvents({Source}, cachedThrough)
     /\ followRedirect \in BOOLEAN
+    /\ cacheThrough \in
+           IF followRedirect /\ queryVersion >= mergeVersion
+           THEN {0, mergeVersion} \cup {v \in 1..(mergeVersion - 1) : owners[v] = Target}
+           ELSE {0}
     /\ resultAggregate = Source
-    /\ resultVersion = 0
     /\ redirected = FALSE
-    /\ applied = <<>>
     /\ deprecated = FALSE
     /\ done = FALSE
-
-Contains(stream, event) == \E i \in DOMAIN stream : stream[i] = event
 
 ReturnRedirect ==
     /\ redirected' = TRUE
@@ -58,22 +71,21 @@ ReturnRedirect ==
     /\ UNCHANGED <<events, applied, deprecated>>
 
 FollowRedirect ==
-    /\ events' = ReadEvents({Source, Target}, EventVersion(Deprecates))
+    \* The target cache may cover only target events. Replay both histories.
+    /\ events' = ReadEvents({Source, Target}, queryVersion)
     /\ resultAggregate' = Target
     /\ UNCHANGED <<resultVersion, redirected, applied, deprecated, done>>
 
 ApplyEvents ==
     /\ deprecated' = Contains(events, Deprecates)
-    /\ applied' = IF deprecated'
-                  THEN SelectSeq(events, LAMBDA e : e # Deprecates /\ e # DeprecatedBy)
-                  ELSE events
-    /\ resultVersion' = EventVersion(events[Len(events)])
+    /\ applied' = applied \o SelectSeq(events, LAMBDA e : e # Deprecates /\ e # DeprecatedBy)
+    /\ resultVersion' = IF events = <<>> THEN resultVersion ELSE EventVersion(events[Len(events)])
     /\ done' = TRUE
     /\ UNCHANGED <<resultAggregate, redirected, events>>
 
 Next ==
-    /\ UNCHANGED <<owners, mergeVersion, queryVersion, followRedirect>>
-    /\ IF done THEN UNCHANGED <<events, resultAggregate, resultVersion, redirected, applied, deprecated, done>>
+    /\ UNCHANGED <<owners, mergeVersion, queryVersion, followRedirect, cacheThrough, sourceCacheThrough>>
+    /\ IF done THEN UNCHANGED vars
        ELSE IF Contains(events, DeprecatedBy) /\ ~Contains(events, Deprecates)
             THEN IF followRedirect THEN FollowRedirect ELSE ReturnRedirect
             ELSE ApplyEvents
@@ -87,21 +99,21 @@ RedirectMatchesMerge ==
         /\ redirected => /\ resultAggregate = Target
                          /\ resultVersion = mergeVersion
 
-NormalEvents(aggregates, through) ==
-    SelectSeq([v \in 1..through |-> v], LAMBDA v : owners[v] \in aggregates)
-
+\* Every cache choice must match the uncached result through the requested version.
 SnapshotMatchesHistory ==
     done /\ ~redirected =>
         IF queryVersion < mergeVersion
         THEN LET expected == NormalEvents({Source}, queryVersion)
              IN /\ resultAggregate = Source
                 /\ applied = expected
-                /\ resultVersion = expected[Len(expected)]
+                /\ resultVersion = (IF expected = <<>> THEN 0 ELSE expected[Len(expected)])
                 /\ ~deprecated
-        ELSE /\ resultAggregate = Target
-             /\ applied = NormalEvents({Source, Target}, mergeVersion)
-             /\ resultVersion = mergeVersion
-             /\ deprecated
+        ELSE LET expected == NormalEvents({Source, Target}, queryVersion)
+                 lastNormal == expected[Len(expected)]
+             IN /\ resultAggregate = Target
+                /\ applied = expected
+                /\ resultVersion = (IF lastNormal > mergeVersion THEN lastNormal ELSE mergeVersion)
+                /\ deprecated
 
 \* Fields exported to the Java conformance test.
 BindingTypeOK ==
@@ -109,6 +121,8 @@ BindingTypeOK ==
     /\ mergeVersion \in Int
     /\ queryVersion \in Int
     /\ followRedirect \in BOOLEAN
+    /\ cacheThrough \in Int
+    /\ sourceCacheThrough \in Int
     /\ resultAggregate \in Int
     /\ resultVersion \in Int
     /\ redirected \in BOOLEAN
