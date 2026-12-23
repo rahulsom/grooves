@@ -4,6 +4,9 @@ import java.util.Map;
 
 /**
  * A request to the REST API.
+ *
+ * @param path the path to the resource
+ * @param query the query parameters
  */
 public record RestRequest(String path, Map<String, Object> query) {
     /**

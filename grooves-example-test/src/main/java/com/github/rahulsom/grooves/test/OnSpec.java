@@ -9,6 +9,7 @@ import java.util.Date;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -25,6 +26,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Rahul Somasunderam
  */
+@NoArgsConstructor
 @Setter
 public class OnSpec<
         AggregateT,

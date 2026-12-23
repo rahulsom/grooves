@@ -3,6 +3,7 @@ package com.github.rahulsom.grooves.logging;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import lombok.NoArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -12,6 +13,7 @@ import org.slf4j.LoggerFactory;
  * AspectJ aspect that provides indented logging for methods annotated with @Trace.
  * This creates a hierarchical trace output with method calls and returns.
  */
+@NoArgsConstructor
 @Aspect
 public class IndentedLogging {
     private static final ThreadLocal<Integer> indentLevel = new ThreadLocal<>();

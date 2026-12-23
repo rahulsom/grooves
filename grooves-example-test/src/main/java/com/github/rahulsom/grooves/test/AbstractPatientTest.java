@@ -10,6 +10,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,6 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  *
  * @author Rahul Somasunderam
  */
+@NoArgsConstructor
 public abstract class AbstractPatientTest {
     /**
      * Provides a preconfigured RESTClient that can be given a path to execute a HTTP query.

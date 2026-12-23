@@ -5,6 +5,8 @@ import com.github.rahulsom.grooves.logging.Trace;
 
 /**
  * Classifies the type of event.
+ *
+ * @param <EventT> the type of event to classify
  */
 @FunctionalInterface
 public interface EventClassifier<EventT> {

@@ -8,6 +8,11 @@ import java.util.stream.Stream;
 /**
  * Provides events that are later than the last known snapshot up until the version specified.
  * If the version specified is null, then all events are returned.
+ *
+ * @param <AggregateT> the type of aggregate
+ * @param <VersionOrTimestampT> the type of version or timestamp
+ * @param <SnapshotT> the type of the last known snapshot
+ * @param <EventT> the type of event returned
  */
 @FunctionalInterface
 public interface EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, EventT> {

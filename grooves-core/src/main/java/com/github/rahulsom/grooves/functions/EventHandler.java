@@ -5,6 +5,9 @@ import com.github.rahulsom.grooves.logging.Trace;
 
 /**
  * Applies the event to a snapshot.
+ *
+ * @param <EventT> the type of event to apply
+ * @param <SnapshotT> the type of snapshot to update
  */
 public interface EventHandler<EventT, SnapshotT> {
     /**

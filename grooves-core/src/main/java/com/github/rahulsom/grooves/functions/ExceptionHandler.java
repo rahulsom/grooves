@@ -5,6 +5,9 @@ import com.github.rahulsom.grooves.logging.Trace;
 
 /**
  * A function that handles exceptions thrown when applying an event to a snapshot.
+ *
+ * @param <SnapshotT> the type of snapshot being updated
+ * @param <EventT> the type of event being applied
  */
 @FunctionalInterface
 public interface ExceptionHandler<SnapshotT, EventT> {

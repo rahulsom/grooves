@@ -8,9 +8,18 @@ import okhttp3.Response;
 
 /**
  * Decorates a Response from OkHttp with some useful methods.
+ *
+ * @param <T> the type of the deserialized response body
+ * @param response the HTTP response
+ * @param typeReference the type used to deserialize the response body
  */
 public record HttpResponseDecorator<T>(Response response, TypeReference<T> typeReference) {
 
+    /**
+     * Creates a decorator with a default type reference.
+     *
+     * @param response the HTTP response
+     */
     public HttpResponseDecorator(Response response) {
         this(response, new TypeReference<>() {});
     }

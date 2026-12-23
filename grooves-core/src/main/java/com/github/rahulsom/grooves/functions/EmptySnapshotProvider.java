@@ -5,6 +5,9 @@ import com.github.rahulsom.grooves.logging.Trace;
 /**
  * A snapshot provider that always returns an empty snapshot.
  * This can be used to build a snapshot with additional events.
+ *
+ * @param <AggregateT> the type of aggregate
+ * @param <SnapshotT> the type of snapshot created
  */
 @FunctionalInterface
 public interface EmptySnapshotProvider<AggregateT, SnapshotT> {

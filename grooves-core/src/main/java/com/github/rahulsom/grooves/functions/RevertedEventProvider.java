@@ -4,6 +4,8 @@ import com.github.rahulsom.grooves.logging.Trace;
 
 /**
  * Given a revert event, provides the event that is reverted by it.
+ *
+ * @param <EventT> the type of event
  */
 @FunctionalInterface
 public interface RevertedEventProvider<EventT> {
