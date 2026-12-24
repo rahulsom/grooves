@@ -6,6 +6,10 @@ import com.github.rahulsom.grooves.logging.Trace;
 /**
  * Identifies the Aggregate that is deprecated by the given event, and the event id that's the
  * converse of the given event.
+ *
+ * @param <EventT> the type of event
+ * @param <AggregateT> the type of aggregate
+ * @param <EventIdT> the type of event identifier
  */
 @FunctionalInterface
 public interface DeprecatedByProvider<EventT, AggregateT, EventIdT> {

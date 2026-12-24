@@ -4,6 +4,10 @@ import com.github.rahulsom.grooves.logging.Trace;
 
 /**
  * Finds a snapshot for a given aggregate that is at most as recent as the given version.
+ *
+ * @param <AggregateT> the type of aggregate
+ * @param <VersionOrTimestampT> the type of version or timestamp
+ * @param <SnapshotT> the type of snapshot returned
  */
 @FunctionalInterface
 public interface SnapshotProvider<AggregateT, VersionOrTimestampT, SnapshotT> {

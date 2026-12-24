@@ -6,6 +6,7 @@ import groovy.lang.DelegatesTo;
 import java.util.Date;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import lombok.NoArgsConstructor;
 
 /**
  * Events DSL with great support for Groovy Closures.
@@ -16,6 +17,7 @@ import java.util.function.Supplier;
  *
  * @author Rahul Somasunderam
  */
+@NoArgsConstructor
 public class GroovyEventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT, EventIdT, EventT>>
         extends EventsDsl<AggregateT, EventIdT, EventT> {
 

@@ -25,6 +25,7 @@ import lombok.Builder;
  * @param <VersionOrTimestampT> The type of the fields that denotes version or timestamp
  * @param <SnapshotT>           The type of the Snapshot being computed
  * @param <EventT>              The type of the Event
+ * @param <EventIdT>            The type of the Event identifier
  */
 @Builder
 public class GroovesQueryBuilder<AggregateT, VersionOrTimestampT, SnapshotT, EventT, EventIdT> {

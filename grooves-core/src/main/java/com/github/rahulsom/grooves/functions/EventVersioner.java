@@ -4,6 +4,9 @@ import com.github.rahulsom.grooves.logging.Trace;
 
 /**
  * Provides the version of the event.
+ *
+ * @param <EventT> the type of event
+ * @param <VersionOrTimestampT> the type of version or timestamp
  */
 @FunctionalInterface
 public interface EventVersioner<EventT, VersionOrTimestampT> {

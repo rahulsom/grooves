@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -19,6 +20,7 @@ import org.jetbrains.annotations.NotNull;
  *
  * @author Rahul Somasunderam
  */
+@NoArgsConstructor
 public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT, EventIdT, EventT>> {
 
     @Getter(AccessLevel.PROTECTED)

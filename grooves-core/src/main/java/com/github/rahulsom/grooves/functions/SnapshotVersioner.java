@@ -4,6 +4,9 @@ import com.github.rahulsom.grooves.logging.Trace;
 
 /**
  * Sets the version of the snapshot to the given version.
+ *
+ * @param <SnapshotT> the type of snapshot to update
+ * @param <VersionOrTimestampT> the type of version or timestamp
  */
 @FunctionalInterface
 public interface SnapshotVersioner<SnapshotT, VersionOrTimestampT> {
