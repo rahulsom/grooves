@@ -1,5 +1,7 @@
 package com.github.rahulsom.grooves;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.extension.AfterEachCallback;
@@ -25,7 +27,9 @@ public class MDCExtension implements BeforeEachCallback, AfterEachCallback {
     }
 
     private String getTestMethod(ExtensionContext context) {
-        return context.getTestMethod().get().getName();
+        var testMethod = context.getTestMethod();
+        assertThat(testMethod).isPresent();
+        return testMethod.get().getName();
     }
 
     @Nullable
