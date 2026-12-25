@@ -69,8 +69,8 @@ subprojects {
         }
     }
 
-    apply(plugin = "checkstyle")
-    apply(plugin = "com.adarshr.test-logger")
+    plugins.apply("checkstyle")
+    plugins.apply("com.adarshr.test-logger")
 
     configure<CheckstyleExtension> {
         configFile = rootProject.file("gradle/checkstyle/checkstyle.xml")
@@ -91,7 +91,7 @@ subprojects {
     }
 
     plugins.withId("groovy") {
-        apply(plugin = "codenarc")
+        plugins.apply("codenarc")
     }
 
     plugins.withId("codenarc") {
@@ -102,7 +102,7 @@ subprojects {
     }
 
     plugins.withId("java") {
-        apply(plugin = "jacoco")
+        plugins.apply("jacoco")
     }
 
     plugins.withId("jacoco") {
