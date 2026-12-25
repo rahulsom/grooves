@@ -67,6 +67,7 @@ val renderedManual = renderManual.flatMap { it.outputDir }
 val exportManual =
     providers.gradleProperty("manualOutput").orNull?.let { output ->
         tasks.register<Sync>("exportManual") {
+            description = "Exports the rendered manual to a specified directory."
             dependsOn(renderManual)
             from(renderedManual)
             into(file(output))
