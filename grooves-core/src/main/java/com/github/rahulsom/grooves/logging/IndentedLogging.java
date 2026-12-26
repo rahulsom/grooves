@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -62,7 +63,7 @@ public class IndentedLogging {
      */
     @SuppressWarnings({"unused", "UnusedParameters"})
     @Around(value = "@annotation(trace)", argNames = "joinPoint,trace")
-    public Object around(ProceedingJoinPoint joinPoint, Trace trace) throws Throwable {
+    public @Nullable Object around(ProceedingJoinPoint joinPoint, Trace trace) throws Throwable {
         var signature = joinPoint.getSignature();
         var classWithFunction = joinPoint.getTarget().getClass();
         var loggerName = classWithFunction.getName().replaceAll("\\$\\$Lambda.*$", "");

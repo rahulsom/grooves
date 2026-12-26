@@ -16,7 +16,9 @@ import com.github.rahulsom.grooves.functions.SnapshotVersioner;
 import com.github.rahulsom.grooves.impl.GroovesQueryImpl;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import lombok.Builder;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Builds a {@link GroovesQuery}.
@@ -30,19 +32,19 @@ import lombok.Builder;
 @Builder
 public class GroovesQueryBuilder<AggregateT, VersionOrTimestampT, SnapshotT, EventT, EventIdT> {
 
-    private SnapshotProvider<AggregateT, VersionOrTimestampT, SnapshotT> snapshotProvider;
-    private EmptySnapshotProvider<AggregateT, SnapshotT> emptySnapshotProvider;
-    private EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, EventT> eventsProvider;
-    private ApplyMoreEventsPredicate<SnapshotT> applyMoreEventsPredicate;
-    private Deprecator<SnapshotT, EventT> deprecator;
-    private ExceptionHandler<SnapshotT, EventT> exceptionHandler;
-    private EventHandler<EventT, SnapshotT> eventHandler;
-    private EventClassifier<EventT> eventClassifier;
-    private EventVersioner<EventT, VersionOrTimestampT> eventVersionProvider;
-    private SnapshotVersioner<SnapshotT, VersionOrTimestampT> snapshotVersionSetter;
-    private DeprecatedByProvider<EventT, AggregateT, EventIdT> deprecatedByProvider;
-    private RevertedEventProvider<EventT> revertedEventProvider;
-    private EventIdProvider<EventT, EventIdT> eventIdProvider;
+    private final @Nullable SnapshotProvider<AggregateT, VersionOrTimestampT, SnapshotT> snapshotProvider;
+    private final @Nullable EmptySnapshotProvider<AggregateT, SnapshotT> emptySnapshotProvider;
+    private final @Nullable EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, EventT> eventsProvider;
+    private final @Nullable ApplyMoreEventsPredicate<SnapshotT> applyMoreEventsPredicate;
+    private final @Nullable Deprecator<SnapshotT, EventT> deprecator;
+    private final @Nullable ExceptionHandler<SnapshotT, EventT> exceptionHandler;
+    private final @Nullable EventHandler<EventT, SnapshotT> eventHandler;
+    private final @Nullable EventClassifier<EventT> eventClassifier;
+    private final @Nullable EventVersioner<EventT, VersionOrTimestampT> eventVersionProvider;
+    private final @Nullable SnapshotVersioner<SnapshotT, VersionOrTimestampT> snapshotVersionSetter;
+    private final @Nullable DeprecatedByProvider<EventT, AggregateT, EventIdT> deprecatedByProvider;
+    private final @Nullable RevertedEventProvider<EventT> revertedEventProvider;
+    private final @Nullable EventIdProvider<EventT, EventIdT> eventIdProvider;
 
     GroovesQuery<AggregateT, VersionOrTimestampT, SnapshotT> toQuery() {
         ArrayList<String> exceptions = new ArrayList<>();
@@ -62,19 +64,19 @@ public class GroovesQueryBuilder<AggregateT, VersionOrTimestampT, SnapshotT, Eve
 
         if (exceptions.isEmpty()) {
             return new GroovesQueryImpl<>(
-                    snapshotProvider,
-                    emptySnapshotProvider,
-                    eventsProvider,
-                    applyMoreEventsPredicate,
-                    eventClassifier,
-                    deprecator,
-                    exceptionHandler,
-                    eventHandler,
-                    eventVersionProvider,
-                    snapshotVersionSetter,
-                    deprecatedByProvider,
-                    revertedEventProvider,
-                    eventIdProvider);
+                    Objects.requireNonNull(snapshotProvider),
+                    Objects.requireNonNull(emptySnapshotProvider),
+                    Objects.requireNonNull(eventsProvider),
+                    Objects.requireNonNull(applyMoreEventsPredicate),
+                    Objects.requireNonNull(eventClassifier),
+                    Objects.requireNonNull(deprecator),
+                    Objects.requireNonNull(exceptionHandler),
+                    Objects.requireNonNull(eventHandler),
+                    Objects.requireNonNull(eventVersionProvider),
+                    Objects.requireNonNull(snapshotVersionSetter),
+                    Objects.requireNonNull(deprecatedByProvider),
+                    Objects.requireNonNull(revertedEventProvider),
+                    Objects.requireNonNull(eventIdProvider));
         } else {
             final var firstException = exceptions.removeFirst();
             final var illegalStateException = new IllegalStateException(firstException);
@@ -84,7 +86,7 @@ public class GroovesQueryBuilder<AggregateT, VersionOrTimestampT, SnapshotT, Eve
         }
     }
 
-    private void checkNotNull(List<String> exceptions, Object function, String message) {
+    private void checkNotNull(List<String> exceptions, @Nullable Object function, String message) {
         if (function == null) {
             exceptions.add(message);
         }

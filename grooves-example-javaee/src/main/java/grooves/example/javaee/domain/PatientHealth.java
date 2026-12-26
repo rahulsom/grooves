@@ -13,6 +13,7 @@ import java.util.List;
 import javax.xml.bind.annotation.XmlTransient;
 import lombok.Data;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
 @Data
@@ -22,15 +23,15 @@ public class PatientHealth implements Snapshot<Patient, Long, Long, PatientEvent
      */
     private List<Procedure> procedures = new ArrayList<>();
 
-    private Long id;
+    private @Nullable Long id;
     /**
      * The patient corresponding to this snapshot.
      */
-    private Patient aggregate;
+    private @Nullable Patient aggregate;
     /**
      * The patient that deprecated the patient of this snapshot.
      */
-    private Patient deprecatedBy;
+    private @Nullable Patient deprecatedBy;
 
     private List<Patient> deprecates = new ArrayList<>();
     /**
@@ -40,12 +41,12 @@ public class PatientHealth implements Snapshot<Patient, Long, Long, PatientEvent
     /**
      * The timestamp of the last event in the snapshot.
      */
-    private Date lastEventTimestamp;
+    private @Nullable Date lastEventTimestamp;
 
     /**
      * The name of the patient.
      */
-    private String name;
+    private @Nullable String name;
 
     @NotNull
     @Override

@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.errorprone)
     id("java-library")
     id("org.jetbrains.kotlin.jvm")
     alias(libs.plugins.waena.published)
@@ -10,6 +11,7 @@ dependencies {
     annotationProcessor(libs.lombok)
 
     api(project(":grooves-types"))
+    api(libs.jspecify)
 
     compileOnly(libs.groovy)
     compileOnly(libs.jetbrains.annotations)

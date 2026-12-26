@@ -1,6 +1,7 @@
 package com.github.rahulsom.grooves.test;
 
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A request to the REST API.
@@ -8,7 +9,7 @@ import java.util.Map;
  * @param path the path to the resource
  * @param query the query parameters
  */
-public record RestRequest(String path, Map<String, Object> query) {
+public record RestRequest(String path, @Nullable Map<String, Object> query) {
     /**
      * Creates a new RestRequest.
      *

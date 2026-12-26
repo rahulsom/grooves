@@ -4,6 +4,7 @@ import com.github.rahulsom.grooves.logging.Trace;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Provides events that are later than the last known snapshot up until the version specified.
@@ -25,7 +26,8 @@ public interface EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, Even
      * @return a stream of events that occurred after the last snapshot up to the specified version
      */
     @Trace
-    Stream<EventT> invoke(List<AggregateT> aggregates, VersionOrTimestampT versionOrTimestamp, SnapshotT lastSnapshot);
+    Stream<EventT> invoke(
+            List<AggregateT> aggregates, @Nullable VersionOrTimestampT versionOrTimestamp, SnapshotT lastSnapshot);
 
     /**
      * Checks whether the aggregate has any merge markers through the requested version, including
@@ -37,7 +39,7 @@ public interface EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, Even
      * @return whether the aggregate has a Deprecates or DeprecatedBy event in the requested history,
      *     or empty if the provider does not perform this lookup
      */
-    default Optional<Boolean> hasMergeEvents(AggregateT aggregate, VersionOrTimestampT versionOrTimestamp) {
+    default Optional<Boolean> hasMergeEvents(AggregateT aggregate, @Nullable VersionOrTimestampT versionOrTimestamp) {
         return Optional.empty();
     }
 }

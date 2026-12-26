@@ -20,7 +20,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 import org.apache.commons.lang3.SerializationUtils;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 import org.slf4j.LoggerFactory;
 
@@ -75,8 +75,12 @@ public interface CustomQuerySupport<
         final var stream = getDatabase().snapshots(getSnapshotClass());
         return toPublisher(from(stream::iterator)
                 .flatMap(it -> just(it).zipWith(toObservable(it.getAggregateObservable()), Pair::new))
-                .filter(it -> it.second().equals(aggregate)
-                        && it.first().getLastEventTimestamp().compareTo(maxTimestamp) < 1)
+                .filter(it -> {
+                    var timestamp = it.first().getLastEventTimestamp();
+                    return it.second().equals(aggregate)
+                            && timestamp != null
+                            && (maxTimestamp == null || timestamp.compareTo(maxTimestamp) <= 0);
+                })
                 .map(Pair::first)
                 .sorted((x, y) -> (int) (x.getLastEventPosition() - y.getLastEventPosition()))
                 .takeFirst(it -> true)
@@ -141,7 +145,7 @@ public interface CustomQuerySupport<
             @NotNull Patient aggregate, @Nullable SnapshotT lastSnapshot, @NotNull Date snapshotTime) {
         // <8>
         // end::documented[]
-        Predicate<PatientEvent> patientEventPredicate = it -> aggregate.equals(it.getAggregate())
+        Predicate<PatientEvent> patientEventPredicate = it -> Objects.equals(aggregate, it.getAggregate())
                 && (lastSnapshot == null
                         || isTimestampInRange(lastSnapshot.getLastEventTimestamp(), it.getTimestamp(), snapshotTime));
         final var patientEvents =

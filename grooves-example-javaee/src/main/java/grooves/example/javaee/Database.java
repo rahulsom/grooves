@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import javax.ejb.Singleton;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 @Singleton
 public class Database {
@@ -83,7 +84,8 @@ public class Database {
      * @param upperBoundInclusive the upper bound of the range
      * @return true if the timestamp is in the range, false otherwise
      */
-    public static boolean isTimestampInRange(Date lowerBoundExclusive, Date timestamp, Date upperBoundInclusive) {
+    public static boolean isTimestampInRange(
+            @Nullable Date lowerBoundExclusive, Date timestamp, Date upperBoundInclusive) {
         return (lowerBoundExclusive == null || timestamp.compareTo(lowerBoundExclusive) > 0)
                 && timestamp.compareTo(upperBoundInclusive) <= 0;
     }

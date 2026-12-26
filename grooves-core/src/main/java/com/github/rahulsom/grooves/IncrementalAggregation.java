@@ -7,7 +7,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Incrementally maintains a sum of independent member contributions, a form of
@@ -65,7 +64,6 @@ public final class IncrementalAggregation<MemberT, CutoffT extends Comparable<? 
      * @return updated result
      */
     @Contract("_, _, _ -> new")
-    @NotNull
     public Result<MemberT, CutoffT, ValueT> advance(
             Result<MemberT, CutoffT, ValueT> previous, Set<MemberT> members, CutoffT at) {
         Objects.requireNonNull(previous);

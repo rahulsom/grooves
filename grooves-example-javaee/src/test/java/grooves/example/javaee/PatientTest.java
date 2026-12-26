@@ -1,12 +1,17 @@
 package grooves.example.javaee;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.github.rahulsom.grooves.test.AbstractPatientTest;
 import com.github.rahulsom.grooves.test.RestClient;
+import com.github.rahulsom.grooves.test.RestRequest;
 import java.io.File;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.MountableFile;
@@ -54,6 +59,14 @@ class PatientTest extends AbstractPatientTest {
         final var host = libertyContainer.getHost();
         final var port = libertyContainer.getMappedPort(9080);
         return new RestClient("http://" + host + ":" + port + "/grooves-example-javaee/");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"health", "account"})
+    void returnsNotFoundForUnknownPatient(String endpoint) {
+        var response = getRest().get(new RestRequest("patient/" + endpoint + "/" + Long.MAX_VALUE));
+
+        assertThat(response.getStatus()).isEqualTo(404);
     }
 
     @SuppressWarnings("EmptyMethod")

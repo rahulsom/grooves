@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.Optional;
 import okhttp3.Response;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Decorates a Response from OkHttp with some useful methods.
@@ -25,11 +26,11 @@ public record HttpResponseDecorator<T>(Response response, TypeReference<T> typeR
     }
 
     /**
-     * Returns the response body as a Map.
+     * Returns the deserialized response body.
      *
-     * @return a map of the parsed json
+     * @return the parsed JSON, or null if no body was returned
      */
-    public T getData() {
+    public @Nullable T getData() {
         return Optional.ofNullable(response.body())
                 .map(it -> {
                     try {

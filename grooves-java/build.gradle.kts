@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.errorprone)
     id("java-library")
     alias(libs.plugins.waena.published)
 }
@@ -6,6 +7,7 @@ plugins {
 description = "AspectJ Support for Java implementations of Grooves"
 
 dependencies {
+    api(libs.jspecify)
     api(project(":grooves-api"))
 
     compileOnly(libs.jetbrains.annotations)

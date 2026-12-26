@@ -6,13 +6,15 @@ import com.github.rahulsom.grooves.api.snapshots.TemporalSnapshot;
 import com.github.rahulsom.grooves.queries.internal.SimpleExecutor;
 import com.github.rahulsom.grooves.queries.internal.SimpleQuery;
 import java.util.Date;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import lombok.Builder;
+import lombok.Generated;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
 /**
@@ -36,13 +38,13 @@ public class FunctionalTemporalQuery<
         implements TemporalQuerySupport<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>,
                 SimpleQuery<AggregateT, EventIdT, EventT, EventT, SnapshotIdT, SnapshotT> {
 
-    private BiFunction<Date, AggregateT, Publisher<SnapshotT>> snapshot;
-    private Supplier<SnapshotT> emptySnapshot;
-    private TriFunction<AggregateT, SnapshotT, Date, Publisher<EventT>> events;
-    private Predicate<SnapshotT> applyEvents;
-    private BiConsumer<SnapshotT, AggregateT> deprecator;
-    private TriFunction<Exception, SnapshotT, EventT, Publisher<EventApplyOutcome>> exceptionHandler;
-    private BiFunction<EventT, SnapshotT, Publisher<EventApplyOutcome>> eventHandler;
+    private final @Nullable BiFunction<@Nullable Date, AggregateT, Publisher<SnapshotT>> snapshot;
+    private final @Nullable Supplier<SnapshotT> emptySnapshot;
+    private final @Nullable TriFunction<AggregateT, @Nullable SnapshotT, Date, Publisher<EventT>> events;
+    private final @Nullable Predicate<SnapshotT> applyEvents;
+    private final @Nullable BiConsumer<SnapshotT, AggregateT> deprecator;
+    private final @Nullable TriFunction<Exception, SnapshotT, EventT, Publisher<EventApplyOutcome>> exceptionHandler;
+    private final @Nullable BiFunction<EventT, SnapshotT, Publisher<EventApplyOutcome>> eventHandler;
 
     @NotNull
     @Override
@@ -53,43 +55,44 @@ public class FunctionalTemporalQuery<
     @NotNull
     @Override
     public Publisher<SnapshotT> getSnapshot(@Nullable Date maxTimestamp, @NotNull AggregateT aggregate) {
-        return snapshot.apply(maxTimestamp, aggregate);
+        return Objects.requireNonNull(snapshot).apply(maxTimestamp, aggregate);
     }
 
     @NotNull
     @Override
     public SnapshotT createEmptySnapshot() {
-        return emptySnapshot.get();
+        return Objects.requireNonNull(emptySnapshot).get();
     }
 
     @NotNull
     @Override
     public Publisher<EventT> getUncomputedEvents(
             @NotNull AggregateT aggregate, @Nullable SnapshotT lastSnapshot, @NotNull Date snapshotTime) {
+        Objects.requireNonNull(events);
         return events.apply(aggregate, lastSnapshot, snapshotTime);
     }
 
     @Override
     public boolean shouldEventsBeApplied(@NotNull SnapshotT snapshot) {
-        return applyEvents.test(snapshot);
+        return Objects.requireNonNull(applyEvents).test(snapshot);
     }
 
     @Override
     public void addToDeprecates(@NotNull SnapshotT snapshot, @NotNull AggregateT deprecatedAggregate) {
-        deprecator.accept(snapshot, deprecatedAggregate);
+        Objects.requireNonNull(deprecator).accept(snapshot, deprecatedAggregate);
     }
 
     @NotNull
     @Override
     public Publisher<EventApplyOutcome> onException(
             @NotNull Exception e, @NotNull SnapshotT snapshot, @NotNull EventT event) {
-        return exceptionHandler.apply(e, snapshot, event);
+        return Objects.requireNonNull(exceptionHandler).apply(e, snapshot, event);
     }
 
     @NotNull
     @Override
     public Publisher<EventApplyOutcome> applyEvent(@NotNull EventT event, @NotNull SnapshotT snapshot) {
-        return eventHandler.apply(event, snapshot);
+        return Objects.requireNonNull(eventHandler).apply(event, snapshot);
     }
 
     /**
@@ -101,6 +104,7 @@ public class FunctionalTemporalQuery<
      * @param <SnapshotIdT>  The type of the SnapshotT's id field
      * @param <SnapshotT>    The type of the Snapshot
      */
+    @Generated
     public static class FunctionalTemporalQueryBuilder<
             AggregateT,
             EventIdT,

@@ -1,5 +1,6 @@
 import com.adarshr.gradle.testlogger.TestLoggerExtension
 import com.adarshr.gradle.testlogger.theme.ThemeType
+import net.ltgt.gradle.errorprone.errorprone
 
 buildscript {
     dependencies {
@@ -21,6 +22,7 @@ buildscript {
 
 plugins {
     alias(libs.plugins.waena.root)
+    alias(libs.plugins.errorprone) apply false
     alias(libs.plugins.waena.published) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.allopen) apply false
@@ -88,6 +90,24 @@ subprojects {
                 else -> ThemeType.MOCHA_PARALLEL
             }
         slowThreshold = 5000
+    }
+
+    plugins.withId("net.ltgt.errorprone") {
+        dependencies {
+            add("errorprone", rootProject.libs.errorprone.core)
+            add("errorprone", rootProject.libs.nullaway)
+        }
+
+        tasks.withType<JavaCompile>().configureEach {
+            options.errorprone.enabled.set(name == "compileJava")
+            options.errorprone {
+                disableAllChecks.set(true)
+                error("NullAway", "RequireExplicitNullMarking")
+                option("NullAway:OnlyNullMarked", true)
+                option("NullAway:JSpecifyMode", true)
+                option("NullAway:TreatGeneratedAsUnannotated", true)
+            }
+        }
     }
 
     plugins.withId("groovy") {
