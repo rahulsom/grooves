@@ -1,9 +1,9 @@
 package com.github.rahulsom.grooves.queries.internal;
 
-import static io.reactivex.Flowable.error;
-import static io.reactivex.Flowable.fromIterable;
-import static io.reactivex.Flowable.fromPublisher;
-import static io.reactivex.Flowable.just;
+import static io.reactivex.rxjava3.core.Flowable.error;
+import static io.reactivex.rxjava3.core.Flowable.fromIterable;
+import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.GroovesException;
 import com.github.rahulsom.grooves.api.events.BaseEvent;
@@ -13,7 +13,7 @@ import com.github.rahulsom.grooves.api.events.RevertEvent;
 import com.github.rahulsom.grooves.api.snapshots.TemporalSnapshot;
 import com.github.rahulsom.grooves.api.snapshots.VersionedSnapshot;
 import com.github.rahulsom.grooves.api.snapshots.internal.BaseSnapshot;
-import io.reactivex.Flowable;
+import io.reactivex.rxjava3.core.Flowable;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;

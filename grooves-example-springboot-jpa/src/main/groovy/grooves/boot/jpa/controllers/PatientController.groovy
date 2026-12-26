@@ -4,7 +4,7 @@ import grooves.boot.jpa.domain.Patient
 import grooves.boot.jpa.queries.PatientAccountQuery
 import grooves.boot.jpa.queries.PatientHealthQuery
 import grooves.boot.jpa.repositories.PatientRepository
-import io.reactivex.Flowable
+import io.reactivex.rxjava3.core.Flowable
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.ResponseEntity

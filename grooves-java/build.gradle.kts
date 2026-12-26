@@ -15,8 +15,6 @@ dependencies {
     implementation(libs.google.autoservice)
 
     testImplementation(libs.google.compiletesting)
-    testImplementation(libs.rxjava.core)
-    testImplementation(libs.rxjava.reactivestreams)
 
     testRuntimeOnly(libs.jetbrains.annotations)
 }

@@ -13,8 +13,7 @@ dependencies {
 
     implementation(libs.jspecify)
     implementation(libs.lang3)
-    implementation(libs.rxjava.core)
-    implementation(libs.rxjava.reactivestreams)
+    implementation(libs.rxjava3)
     implementation(libs.slf4j.api)
     implementation(project(":grooves-example-test"))
     implementation(project(":grooves-java"))

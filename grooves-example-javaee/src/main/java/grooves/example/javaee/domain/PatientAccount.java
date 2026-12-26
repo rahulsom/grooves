@@ -1,9 +1,8 @@
 package grooves.example.javaee.domain;
 
-import static rx.Observable.empty;
-import static rx.Observable.from;
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.empty;
+import static io.reactivex.rxjava3.core.Flowable.fromIterable;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import java.io.Serializable;
@@ -38,7 +37,7 @@ public class PatientAccount
     @XmlTransient
     // tag::documented[]
     public Publisher<Patient> getAggregateObservable() { // <4>
-        return toPublisher(aggregate != null ? just(aggregate) : empty());
+        return aggregate != null ? just(aggregate) : empty();
     }
 
     // end::documented[]
@@ -46,7 +45,7 @@ public class PatientAccount
     @XmlTransient
     // tag::documented[]
     public Publisher<Patient> getDeprecatedByObservable() { // <5>
-        return toPublisher(deprecatedBy != null ? just(deprecatedBy) : empty());
+        return deprecatedBy != null ? just(deprecatedBy) : empty();
     }
 
     // end::documented[]
@@ -54,7 +53,7 @@ public class PatientAccount
     @XmlTransient
     // tag::documented[]
     public Publisher<Patient> getDeprecatesObservable() { // <6>
-        return toPublisher(from(deprecates));
+        return fromIterable(deprecates);
     }
     // end::documented[]
 

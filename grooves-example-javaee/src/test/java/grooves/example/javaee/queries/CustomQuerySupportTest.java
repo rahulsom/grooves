@@ -1,7 +1,7 @@
 package grooves.example.javaee.queries;
 
+import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
 import static org.assertj.core.api.Assertions.assertThat;
-import static rx.RxReactiveStreams.toObservable;
 
 import grooves.example.javaee.Database;
 import grooves.example.javaee.domain.Patient;
@@ -27,10 +27,8 @@ class CustomQuerySupportTest {
         snapshotStore.addSnapshot(snapshot);
 
         var cutoff = Date.from(Instant.parse("2016-01-02T00:00:00Z"));
-        var snapshots = toObservable(query.getSnapshot(cutoff, patient))
-                .toList()
-                .toBlocking()
-                .single();
+        var snapshots =
+                fromPublisher(query.getSnapshot(cutoff, patient)).toList().blockingGet();
 
         assertThat(snapshots).isEmpty();
     }
@@ -43,14 +41,10 @@ class CustomQuerySupportTest {
         snapshotStore.addSnapshot(snapshot);
 
         var earlierCutoff = Date.from(Instant.parse("2016-01-01T00:00:00Z"));
-        var bounded = toObservable(query.getSnapshot(earlierCutoff, patient))
+        var bounded = fromPublisher(query.getSnapshot(earlierCutoff, patient))
                 .toList()
-                .toBlocking()
-                .single();
-        var unbounded = toObservable(query.getSnapshot(null, patient))
-                .toList()
-                .toBlocking()
-                .single();
+                .blockingGet();
+        var unbounded = fromPublisher(query.getSnapshot(null, patient)).toList().blockingGet();
 
         assertThat(bounded).isEmpty();
         assertThat(unbounded).containsExactly(snapshot);

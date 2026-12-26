@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional
 import jakarta.persistence.EntityManager
 
 import static com.github.rahulsom.grooves.api.EventApplyOutcome.CONTINUE
-import static io.reactivex.Flowable.fromIterable
-import static io.reactivex.Flowable.just
+import static io.reactivex.rxjava3.core.Flowable.fromIterable
+import static io.reactivex.rxjava3.core.Flowable.just
 
 /**
  * Query for Patient Account

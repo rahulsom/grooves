@@ -1,11 +1,11 @@
 package com.github.rahulsom.grooves.queries.internal;
 
-import static io.reactivex.Flowable.fromPublisher;
+import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
 
 import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.snapshots.internal.BaseSnapshot;
-import io.reactivex.Flowable;
+import io.reactivex.rxjava3.core.Flowable;
 
 /**
  * An executor that applies a function.

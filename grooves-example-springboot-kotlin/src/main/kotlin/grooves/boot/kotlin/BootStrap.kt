@@ -174,10 +174,6 @@ class BootStrap(
         @Suppress("unused") query: QueryT,
         @Suppress("unused") repository: ReactiveCrudRepository<SnapshotT, String>,
     ) = null
-//            query.computeSnapshot(it.aggregate, Long.MAX_VALUE)
-//                    .flatMap { repository.save(it).toObservable() }
-//                    .toBlocking()
-//                    .subscribe()
 
     /**
      *

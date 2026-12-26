@@ -11,7 +11,6 @@ version = "0.0.1-SNAPSHOT"
 dependencies {
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlin.stdlib.jdk8)
-    implementation(libs.rxjava.reactivestreams)
     implementation(libs.spring.aspects)
     implementation(libs.spring.boot.starter.data.mongodb)
     implementation(libs.spring.boot.starter.data.mongodb.reactive)

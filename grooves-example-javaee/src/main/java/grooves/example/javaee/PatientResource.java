@@ -1,6 +1,6 @@
 package grooves.example.javaee;
 
-import static rx.RxReactiveStreams.toObservable;
+import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
 
 import grooves.example.javaee.domain.Patient;
 import grooves.example.javaee.domain.PatientAccount;
@@ -87,7 +87,7 @@ public class PatientResource {
                         ? patientHealthQuery.computeSnapshot(patient, date)
                         : patientHealthQuery.computeSnapshot(patient, Long.MAX_VALUE);
 
-        final var patientHealth = toObservable(computation).toBlocking().first();
+        final var patientHealth = fromPublisher(computation).blockingFirst();
 
         if (patientHealth == null) {
             throw new RuntimeException("Could not compute account snapshot");
@@ -124,7 +124,7 @@ public class PatientResource {
                         ? patientAccountQuery.computeSnapshot(patient, date)
                         : patientAccountQuery.computeSnapshot(patient, Long.MAX_VALUE);
 
-        final var patientAccount = toObservable(computation).toBlocking().first();
+        final var patientAccount = fromPublisher(computation).blockingFirst();
 
         if (patientAccount == null) {
             throw new RuntimeException("Could not compute account snapshot");

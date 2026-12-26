@@ -2,7 +2,7 @@ package grooves.example.push
 
 import com.github.rahulsom.grooves.api.snapshots.Snapshot
 import grooves.example.pushstyle.tables.records.BalanceRecord
-import io.reactivex.Flowable
+import io.reactivex.rxjava3.core.Flowable
 import org.reactivestreams.Publisher
 import java.text.SimpleDateFormat
 import java.time.OffsetDateTime

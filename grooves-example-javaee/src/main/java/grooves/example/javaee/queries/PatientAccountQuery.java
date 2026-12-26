@@ -1,8 +1,7 @@
 package grooves.example.javaee.queries;
 
 import static com.github.rahulsom.grooves.api.EventApplyOutcome.CONTINUE;
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.java.Query;
@@ -54,7 +53,7 @@ public class PatientAccountQuery implements CustomQuerySupport<PatientAccount> {
         if (snapshot.getAggregate() == event.getAggregate()) {
             snapshot.setName(event.getName());
         }
-        return toPublisher(just(CONTINUE)); // <13>
+        return just(CONTINUE); // <13>
     }
 
     // end::documented[]
@@ -71,7 +70,7 @@ public class PatientAccountQuery implements CustomQuerySupport<PatientAccount> {
 
         snapshot.setBalance(BigDecimal.valueOf(originalBalance + cost));
 
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
     }
 
     // end::documented[]
@@ -91,7 +90,7 @@ public class PatientAccountQuery implements CustomQuerySupport<PatientAccount> {
         snapshot.setBalance(BigDecimal.valueOf(originalBalance - amount));
         snapshot.setMoneyMade(BigDecimal.valueOf(originalMoneyMade + amount));
 
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
     }
 }
 // end::documented[]

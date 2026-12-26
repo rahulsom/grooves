@@ -34,10 +34,10 @@ public class QueryProcessorTest {
                 .compile(account, transaction, cashDeposit, cashWithdrawal, balance, balanceQuery);
         assertThat(compilation).failed();
         assertThat(compilation)
-                .hadErrorContaining("Method not implemented\n    rx.Observable<" + EAC_CLASS
+                .hadErrorContaining("Method not implemented\n    org.reactivestreams.Publisher<" + EAC_CLASS
                         + "> applyCashDeposit(domains.CashDeposit,domains.Balance)")
                 .inFile(balanceQuery)
-                .onLine(19)
+                .onLine(18)
                 .atColumn(1);
     }
 
@@ -49,9 +49,9 @@ public class QueryProcessorTest {
         assertThat(compilation).failed();
         assertThat(compilation)
                 .hadErrorContaining("incompatible types: no instance(s) of type variable(s) T "
-                        + "exist so that rx.Observable<T> conforms to ")
+                        + "exist so that io.reactivex.rxjava3.core.Observable<T> conforms to ")
                 .inFile(balanceQuery)
                 .onLine(43)
-                .atColumn(21);
+                .atColumn(32);
     }
 }

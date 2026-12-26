@@ -1,7 +1,6 @@
 package domains;
 
-import static rx.Observable.*;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.*;
 
 import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import java.util.ArrayList;
@@ -59,16 +58,16 @@ public class Balance implements Snapshot<Account, String, Long, Transaction> {
 
     @Override
     public Publisher<Account> getAggregateObservable() {
-        return toPublisher(aggregate != null ? just(aggregate) : empty());
+        return aggregate != null ? just(aggregate) : empty();
     }
 
     @Override
     public Publisher<Account> getDeprecatedByObservable() {
-        return toPublisher(deprecatedBy != null ? just(deprecatedBy) : empty());
+        return deprecatedBy != null ? just(deprecatedBy) : empty();
     }
 
     @Override
     public Publisher<Account> getDeprecatesObservable() {
-        return toPublisher(from(new ArrayList(deprecates)));
+        return fromIterable(new ArrayList<>(deprecates));
     }
 }

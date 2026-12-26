@@ -1,8 +1,7 @@
 package grooves.example.javaee.domain;
 
-import static rx.Observable.empty;
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.empty;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.events.RevertEvent;
@@ -33,7 +32,7 @@ public abstract class PatientEvent implements BaseEvent<Patient, Long, PatientEv
     // tag::documented[]
     @Override
     public Publisher<Patient> getAggregateObservable() { // <5>
-        return toPublisher(aggregate != null ? just(aggregate) : empty());
+        return aggregate != null ? just(aggregate) : empty();
     }
 }
 // end::documented[]

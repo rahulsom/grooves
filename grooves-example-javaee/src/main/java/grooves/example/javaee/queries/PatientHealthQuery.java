@@ -1,8 +1,7 @@
 package grooves.example.javaee.queries;
 
 import static com.github.rahulsom.grooves.api.EventApplyOutcome.CONTINUE;
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.java.Query;
@@ -48,7 +47,7 @@ public class PatientHealthQuery implements CustomQuerySupport<PatientHealth> {
         if (snapshot.getAggregate() == event.getAggregate()) {
             snapshot.setName(event.getName());
         }
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
     }
 
     /**
@@ -59,7 +58,7 @@ public class PatientHealthQuery implements CustomQuerySupport<PatientHealth> {
      */
     public Publisher<EventApplyOutcome> applyProcedurePerformed(ProcedurePerformed event, PatientHealth snapshot) {
         snapshot.getProcedures().add(new PatientHealth.Procedure(event.getCode(), event.getTimestamp()));
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
     }
 
     /**
@@ -70,6 +69,6 @@ public class PatientHealthQuery implements CustomQuerySupport<PatientHealth> {
      */
     public Publisher<EventApplyOutcome> applyPaymentMade(PaymentMade event, PatientHealth snapshot) {
         // Ignore payments
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
     }
 }

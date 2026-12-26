@@ -1,7 +1,6 @@
 package grooves.example.javaee.domain;
 
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.events.Deprecates;
 import javax.xml.bind.annotation.XmlTransient;
@@ -20,13 +19,13 @@ public class PatientDeprecates extends PatientEvent implements Deprecates<Patien
     @Override
     @XmlTransient
     public Publisher<PatientDeprecatedBy> getConverseObservable() {
-        return toPublisher(just(converse));
+        return just(converse);
     }
 
     @Override
     @XmlTransient
     public Publisher<Patient> getDeprecatedObservable() {
-        return toPublisher(just(deprecated));
+        return just(deprecated);
     }
 
     @Override

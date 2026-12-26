@@ -2,10 +2,9 @@ package grooves.example.javaee.queries;
 
 import static com.github.rahulsom.grooves.api.EventApplyOutcome.CONTINUE;
 import static grooves.example.javaee.Database.isTimestampInRange;
-import static rx.Observable.from;
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toObservable;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.fromIterable;
+import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.api.snapshots.Snapshot;
@@ -56,13 +55,13 @@ public interface CustomQuerySupport<
         // <3>
         // end::documented[]
         final var stream = getDatabase().snapshots(getSnapshotClass());
-        return toPublisher(from(stream::iterator)
-                .flatMap(it -> just(it).zipWith(toObservable(it.getAggregateObservable()), Pair::new))
+        return fromIterable(stream::iterator)
+                .flatMap(it -> just(it).zipWith(fromPublisher(it.getAggregateObservable()), Pair::new))
                 .filter(it -> it.second().equals(aggregate) && it.first().getLastEventPosition() < maxPosition)
                 .map(Pair::first)
                 .sorted((x, y) -> (int) (x.getLastEventPosition() - y.getLastEventPosition()))
-                .takeFirst(it -> true)
-                .map(this::copy));
+                .take(1)
+                .map(this::copy);
         // tag::documented[]
     }
 
@@ -70,8 +69,8 @@ public interface CustomQuerySupport<
     default Publisher<SnapshotT> getSnapshot(@Nullable Date maxTimestamp, Patient aggregate) { // <4>
         // end::documented[]
         final var stream = getDatabase().snapshots(getSnapshotClass());
-        return toPublisher(from(stream::iterator)
-                .flatMap(it -> just(it).zipWith(toObservable(it.getAggregateObservable()), Pair::new))
+        return fromIterable(stream::iterator)
+                .flatMap(it -> just(it).zipWith(fromPublisher(it.getAggregateObservable()), Pair::new))
                 .filter(it -> {
                     var timestamp = it.first().getLastEventTimestamp();
                     return it.second().equals(aggregate)
@@ -80,8 +79,8 @@ public interface CustomQuerySupport<
                 })
                 .map(Pair::first)
                 .sorted((x, y) -> (int) (x.getLastEventPosition() - y.getLastEventPosition()))
-                .takeFirst(it -> true)
-                .map(this::copy));
+                .take(1)
+                .map(this::copy);
         // tag::documented[]
     }
     // end::documented[]
@@ -108,7 +107,7 @@ public interface CustomQuerySupport<
     default Publisher<EventApplyOutcome> onException(Exception e, SnapshotT snapshot, PatientEvent event) { // <6>
         // end::documented[]
         LoggerFactory.getLogger(getClass()).error("Error computing snapshot", e);
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
         // tag::documented[]
     }
 
@@ -129,7 +128,7 @@ public interface CustomQuerySupport<
         };
         final var patientEvents =
                 getDatabase().events().filter(patientEventPredicate).toList();
-        return toPublisher(from(patientEvents));
+        return fromIterable(patientEvents);
         // tag::documented[]
     }
 
@@ -143,7 +142,7 @@ public interface CustomQuerySupport<
                         || isTimestampInRange(lastSnapshot.getLastEventTimestamp(), it.getTimestamp(), snapshotTime));
         final var patientEvents =
                 getDatabase().events().filter(patientEventPredicate).toList();
-        return toPublisher(from(patientEvents));
+        return fromIterable(patientEvents);
         // tag::documented[]
     }
 }

@@ -1,6 +1,6 @@
 package com.github.rahulsom.grooves.test;
 
-import static io.reactivex.Flowable.fromPublisher;
+import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
 
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.snapshots.Snapshot;
