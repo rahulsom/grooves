@@ -33,6 +33,26 @@ Run `./gradlew :grooves-core:check` for the module's tests and
 https://github.com/rahulsom/formal-gradle[formal verification].
 Run `./gradlew :grooves-core:tlc` to check the TLA+ model on its own.
 
+==== Incremental aggregation
+
+`IncrementalAggregation` maintains the sum of independent member contributions.
+This is a form of incremental view maintenance. Implement
+its `Source` to compute a member's contribution (for example, from a
+`GroovesQuery` snapshot) and fetch additive event changes for a set of members.
+Use `compute(members, cutoff)` for the first result and persist that result;
+use `advance(result, membersAtNewCutoff, newCutoff)` for later queries.
+
+Cutoffs must be on a single ordered timeline shared by the membership and
+member histories; unrelated per-member sequence numbers are not sufficient.
+The history must be consistent and cannot later acquire events at or before a
+cached cutoff. The source must return every relevant change exactly once
+in the interval after the cached cutoff through the new cutoff. Emit
+`Recompute` for a member whenever an event, such as a revert or merge, cannot
+be safely expressed as a delta. Only that member is recomputed at both cutoffs.
+The values must be immutable and form an abelian group under addition.
+See the https://rahulsom.github.io/grooves/manual/current/#_incremental_aggregation[manual]
+for a worked example and the source requirements.
+
 === grooves-types
 
 {central-prefix}grooves-types{central-middle}grooves-types{central-suffix}

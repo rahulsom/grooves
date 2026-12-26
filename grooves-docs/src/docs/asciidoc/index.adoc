@@ -52,6 +52,8 @@ include::{includedir}/examples/queries.adoc[leveloffset=2]
 
 include::{includedir}/examples/joins.adoc[leveloffset=2]
 
+include::{includedir}/examples/incremental-aggregation.adoc[leveloffset=2]
+
 include::{includedir}/examples/frp.adoc[leveloffset=2]
 
 include::{includedir}/diagramming.adoc[leveloffset=1]
