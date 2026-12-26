@@ -30,6 +30,36 @@ public interface EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, Even
             List<AggregateT> aggregates, @Nullable VersionOrTimestampT versionOrTimestamp, SnapshotT lastSnapshot);
 
     /**
+     * Selects sequential merge replay when source histories are fetched per merge marker.
+     *
+     * @return whether reaching an inbound merge should restart replay with its source history
+     */
+    default boolean replayMergeHistory() {
+        return false;
+    }
+
+    /**
+     * Supplies additional history for an active inbound merge when its source events are loaded
+     * separately. The returned history should end at the source's merge marker.
+     *
+     * @param merge the active inbound merge event
+     * @return the source history, or an empty stream when it is already in the replay history
+     */
+    default Stream<EventT> beforeMerge(EventT merge) {
+        return Stream.empty();
+    }
+
+    /**
+     * Orders events after additional source history is loaded for a merge.
+     *
+     * @param events the combined history
+     * @return the combined history in replay order
+     */
+    default List<EventT> orderMergedEvents(List<EventT> events) {
+        return events;
+    }
+
+    /**
      * Checks whether the aggregate has any merge markers through the requested version, including
      * markers that were later reverted. Override this method to use an indexed existence query.
      * If the provider supplies no answer, Grooves checks the event stream.

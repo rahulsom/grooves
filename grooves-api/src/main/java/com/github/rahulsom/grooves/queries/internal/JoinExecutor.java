@@ -3,14 +3,12 @@ package com.github.rahulsom.grooves.queries.internal;
 import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
 import static io.reactivex.rxjava3.core.Flowable.just;
 
+import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.api.events.BaseEvent;
-import com.github.rahulsom.grooves.api.events.DeprecatedBy;
-import com.github.rahulsom.grooves.api.events.Deprecates;
 import com.github.rahulsom.grooves.api.events.DisjoinEvent;
 import com.github.rahulsom.grooves.api.events.JoinEvent;
 import com.github.rahulsom.grooves.api.snapshots.internal.BaseJoin;
 import io.reactivex.rxjava3.core.Flowable;
-import java.util.List;
 
 /**
  * Executes a query as a Join.
@@ -53,50 +51,22 @@ public class JoinExecutor<
     }
 
     @Override
-    public Flowable<SnapshotT> applyEvents(
-            BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
-            SnapshotT initialSnapshot,
-            Flowable<EventT> events,
-            List<Deprecates<AggregateT, EventIdT, EventT>> deprecatesList,
-            AggregateT aggregate) {
-
-        // s -> snapshotObservable
-        return events.reduce(
-                        just(initialSnapshot),
-                        (s, event) -> s.flatMap(snapshot -> {
-                            if (!query.shouldEventsBeApplied(snapshot)) {
-                                return just(snapshot);
-                            } else {
-                                log.debug("     -> Applying Event: {}", event);
-
-                                if (event instanceof Deprecates) {
-                                    Deprecates<AggregateT, EventIdT, EventT> deprecatesEvent =
-                                            (Deprecates<AggregateT, EventIdT, EventT>) event;
-                                    return applyDeprecates(deprecatesEvent, query, events, deprecatesList, aggregate);
-                                } else if (event instanceof DeprecatedBy) {
-                                    DeprecatedBy<AggregateT, EventIdT, EventT> deprecatedByEvent =
-                                            (DeprecatedBy<AggregateT, EventIdT, EventT>) event;
-                                    return applyDeprecatedBy(deprecatedByEvent, initialSnapshot);
-                                } else if (classJoinE.isAssignableFrom(event.getClass())) {
-                                    JoinEventT joinEvent = (JoinEventT) event;
-                                    return fromPublisher(joinEvent.getJoinAggregateObservable())
-                                            .map(joinedAggregate -> {
-                                                initialSnapshot.addJoinedAggregate(joinedAggregate);
-                                                return initialSnapshot;
-                                            });
-                                } else if (classDisjoinE.isAssignableFrom(event.getClass())) {
-                                    DisjoinEventT disjoinEvent = (DisjoinEventT) event;
-                                    return fromPublisher(disjoinEvent.getJoinAggregateObservable())
-                                            .map(joinedAggregate -> {
-                                                initialSnapshot.removeJoinedAggregate(joinedAggregate);
-                                                return initialSnapshot;
-                                            });
-                                } else {
-                                    return just(initialSnapshot);
-                                }
-                            }
-                        }))
-                .toFlowable()
-                .flatMap(it -> it);
+    protected Flowable<EventApplyOutcome> callMethod(
+            QueryT query, String methodName, SnapshotT snapshot, EventT event) {
+        if (classJoinE.isInstance(event)) {
+            return fromPublisher(classJoinE.cast(event).getJoinAggregateObservable())
+                    .doOnNext(snapshot::addJoinedAggregate)
+                    .map(ignored -> EventApplyOutcome.CONTINUE)
+                    .lastElement()
+                    .toFlowable();
+        }
+        if (classDisjoinE.isInstance(event)) {
+            return fromPublisher(classDisjoinE.cast(event).getJoinAggregateObservable())
+                    .doOnNext(snapshot::removeJoinedAggregate)
+                    .map(ignored -> EventApplyOutcome.CONTINUE)
+                    .lastElement()
+                    .toFlowable();
+        }
+        return just(EventApplyOutcome.CONTINUE);
     }
 }

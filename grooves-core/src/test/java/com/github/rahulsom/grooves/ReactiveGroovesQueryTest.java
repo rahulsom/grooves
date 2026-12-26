@@ -3,6 +3,7 @@ package com.github.rahulsom.grooves;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.github.rahulsom.grooves.functions.ExceptionHandler;
 import com.github.rahulsom.grooves.rx.ReactiveEventsProvider;
 import com.github.rahulsom.grooves.rx.ReactiveSnapshotProvider;
 import java.io.IOException;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
@@ -254,6 +256,59 @@ class ReactiveGroovesQueryTest {
 
         var error = assertThrows(ExecutionException.class, () -> subscriber.result.get(5, TimeUnit.SECONDS));
         assertThat(error.getCause()).isSameAs(failure);
+    }
+
+    @Test
+    void recoversFromTheOriginalAsyncHandlerException() throws Exception {
+        var failure = new IOException("event application failed");
+        var query = failingEventQuery(failure, (error, snapshot, event) -> {
+            assertThat(error).isSameAs(failure);
+            snapshot.add(event);
+            return EventApplyOutcome.CONTINUE;
+        });
+        var subscriber = subscribe(query.computeSnapshot("aggregate", 1));
+        subscriber.subscription().request(1);
+
+        assertThat(subscriber.result.get(5, TimeUnit.SECONDS)).containsExactly(List.of(1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void propagatesAsyncHandlerErrorsAndCancellationWithoutRecovery(boolean cancelled) throws Exception {
+        Throwable failure =
+                cancelled ? new CancellationException("handler cancelled") : new AssertionError("handler failed");
+        var query = failingEventQuery(failure, (error, snapshot, event) -> {
+            throw new AssertionError("The exception handler should not run", error);
+        });
+        var subscriber = subscribe(query.computeSnapshot("aggregate", 1));
+        subscriber.subscription().request(1);
+
+        assertThat(subscriber.result.handle((result, error) -> error).get(5, TimeUnit.SECONDS))
+                .isSameAs(failure);
+    }
+
+    private static ReactiveGroovesQuery<String, Integer, List<Integer>> failingEventQuery(
+            Throwable failure, ExceptionHandler<List<Integer>, Integer> recover) {
+        return builder()
+                .exceptionHandler(recover)
+                .build()
+                .toReactiveQuery(
+                        (aggregate, at) -> publish(List.of()),
+                        (aggregates, at, snapshot) -> publish(List.of(1)),
+                        event -> publish(List.of()),
+                        event -> publish(List.of()),
+                        aggregate -> publish(List.of(new ArrayList<Integer>())),
+                        (event, snapshot) -> subscriber -> subscriber.onSubscribe(new Flow.Subscription() {
+                            @Override
+                            public void request(long demand) {
+                                Thread.startVirtualThread(() -> subscriber.onError(failure));
+                            }
+
+                            @Override
+                            public void cancel() {
+                                // This test publisher emits a terminal error.
+                            }
+                        }));
     }
 
     @Test
