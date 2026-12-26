@@ -116,7 +116,7 @@ public final class IncrementalAggregation<MemberT, CutoffT extends Comparable<? 
             Result<MemberT, CutoffT, ValueT> previous,
             CutoffT at,
             Set<MemberT> current,
-            HashSet<MemberT> unsafe,
+            Set<MemberT> unsafe,
             ValueT value) {
         for (var member : current) {
             if (!previous.members().contains(member) || unsafe.contains(member)) {
@@ -136,7 +136,7 @@ public final class IncrementalAggregation<MemberT, CutoffT extends Comparable<? 
      * @return aggregate value with obsolete previous contributions removed
      */
     private ValueT subtractObsoleteContributions(
-            Result<MemberT, CutoffT, ValueT> previous, Set<MemberT> current, HashSet<MemberT> unsafe, ValueT value) {
+            Result<MemberT, CutoffT, ValueT> previous, Set<MemberT> current, Set<MemberT> unsafe, ValueT value) {
         for (var member : previous.members()) {
             if (!current.contains(member) || unsafe.contains(member)) {
                 value = source.subtract(value, source.contribution(member, previous.at()));
