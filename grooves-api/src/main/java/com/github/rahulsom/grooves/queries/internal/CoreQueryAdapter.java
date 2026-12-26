@@ -1,0 +1,289 @@
+package com.github.rahulsom.grooves.queries.internal;
+
+import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
+import static org.reactivestreams.FlowAdapters.toFlowPublisher;
+import static org.reactivestreams.FlowAdapters.toPublisher;
+
+import com.github.rahulsom.grooves.DeprecatedByResult;
+import com.github.rahulsom.grooves.EventApplyOutcome;
+import com.github.rahulsom.grooves.EventType;
+import com.github.rahulsom.grooves.GroovesQueryBuilder;
+import com.github.rahulsom.grooves.api.events.BaseEvent;
+import com.github.rahulsom.grooves.api.events.DeprecatedBy;
+import com.github.rahulsom.grooves.api.events.Deprecates;
+import com.github.rahulsom.grooves.api.events.RevertEvent;
+import com.github.rahulsom.grooves.api.snapshots.internal.BaseSnapshot;
+import com.github.rahulsom.grooves.rx.ReactiveEventsProvider;
+import com.github.rahulsom.grooves.rx.ReactiveSnapshotProvider;
+import io.reactivex.rxjava3.core.Flowable;
+import io.reactivex.rxjava3.core.Maybe;
+import io.reactivex.rxjava3.exceptions.Exceptions;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.Flow;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
+import org.reactivestreams.Publisher;
+
+/**
+ * Bridges the legacy Publisher-based snapshot callbacks to the core replay engine.
+ */
+public final class CoreQueryAdapter {
+    private CoreQueryAdapter() {}
+
+    /**
+     * Computes a snapshot from the supplied history, using the fallback to reload from the origin.
+     *
+     * @param query the legacy query callbacks
+     * @param executor the event dispatcher
+     * @param aggregate the aggregate being queried
+     * @param initialSnapshot the snapshot preceding the supplied events
+     * @param events the ordered event history
+     * @param fromOrigin loads the empty snapshot and full history
+     * @param redirect whether to follow a deprecation
+     * @param redirectQuery computes the target snapshot using the legacy cutoff
+     * @param <AggregateT> the aggregate type
+     * @param <EventIdT> the event identifier type
+     * @param <EventT> the event type
+     * @param <SnapshotIdT> the snapshot identifier type
+     * @param <SnapshotT> the snapshot type
+     * @return the computed snapshot publisher
+     */
+    public static <
+                    AggregateT,
+                    EventIdT,
+                    EventT extends BaseEvent<AggregateT, EventIdT, EventT>,
+                    SnapshotIdT,
+                    SnapshotT extends BaseSnapshot<AggregateT, SnapshotIdT, EventIdT, EventT>>
+            Flowable<SnapshotT> computeSnapshot(
+                    BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
+                    QueryExecutor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT, ?> executor,
+                    AggregateT aggregate,
+                    SnapshotT initialSnapshot,
+                    List<EventT> events,
+                    Supplier<Publisher<Pair<SnapshotT, List<EventT>>>> fromOrigin,
+                    boolean redirect,
+                    BiFunction<AggregateT, DeprecatedBy<AggregateT, EventIdT, EventT>, Publisher<SnapshotT>>
+                            redirectQuery) {
+        return replay(query, executor, aggregate, initialSnapshot, events, fromOrigin)
+                .flatMap(result -> {
+                    var snapshot = result.first();
+                    var history = result.second();
+                    if (history.isEmpty()) {
+                        return Flowable.just(snapshot);
+                    }
+                    var lastEvent = history.getLast();
+                    Utils.setLastEvent(snapshot, lastEvent);
+                    if (redirect && lastEvent instanceof DeprecatedBy<AggregateT, EventIdT, EventT> marker) {
+                        return fromPublisher(snapshot.getDeprecatedByObservable())
+                                .flatMap(target -> fromPublisher(redirectQuery.apply(target, marker)))
+                                .switchIfEmpty(Flowable.just(snapshot));
+                    }
+                    return Flowable.just(snapshot);
+                });
+    }
+
+    static <
+                    AggregateT,
+                    EventIdT,
+                    EventT extends BaseEvent<AggregateT, EventIdT, EventT>,
+                    SnapshotIdT,
+                    SnapshotT extends BaseSnapshot<AggregateT, SnapshotIdT, EventIdT, EventT>>
+            Flowable<Pair<SnapshotT, List<EventT>>> replay(
+                    BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
+                    QueryExecutor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT, ?> executor,
+                    AggregateT aggregate,
+                    SnapshotT initialSnapshot,
+                    List<EventT> events,
+                    Supplier<Publisher<Pair<SnapshotT, List<EventT>>>> fromOrigin) {
+        return Flowable.defer(() -> {
+            var replay = new Replay<>(query, executor, initialSnapshot, events, fromOrigin);
+            return fromPublisher(toPublisher(replay.compute(aggregate)))
+                    .map(snapshot -> new Pair<>(snapshot, replay.events))
+                    .onErrorResumeNext(
+                            failure -> failure instanceof EmptyOutcome ? Flowable.empty() : Flowable.error(failure));
+        });
+    }
+
+    private static final class Replay<
+                    AggregateT,
+                    EventIdT,
+                    EventT extends BaseEvent<AggregateT, EventIdT, EventT>,
+                    SnapshotIdT,
+                    SnapshotT extends BaseSnapshot<AggregateT, SnapshotIdT, EventIdT, EventT>>
+            implements ReactiveSnapshotProvider<AggregateT, Long, SnapshotT>,
+                    ReactiveEventsProvider<AggregateT, Long, SnapshotT, EventT> {
+        private final BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query;
+        private final QueryExecutor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT, ?> executor;
+        private final SnapshotT initialSnapshot;
+        private final Supplier<Publisher<Pair<SnapshotT, List<EventT>>>> fromOrigin;
+        private final Map<@Nullable EventIdT, EventT> eventsById = new HashMap<>();
+        private final Map<EventT, Merge<AggregateT, EventIdT, EventT>> merges = new IdentityHashMap<>();
+        private final List<EventT> events;
+        private boolean originLoaded;
+
+        Replay(
+                BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
+                QueryExecutor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT, ?> executor,
+                SnapshotT initialSnapshot,
+                List<EventT> events,
+                Supplier<Publisher<Pair<SnapshotT, List<EventT>>>> fromOrigin) {
+            this.query = query;
+            this.executor = executor;
+            this.initialSnapshot = initialSnapshot;
+            this.events = new ArrayList<>(events);
+            events.forEach(event -> eventsById.putIfAbsent(event.getId(), event));
+            this.fromOrigin = fromOrigin;
+        }
+
+        Flow.Publisher<SnapshotT> compute(AggregateT aggregate) {
+            return GroovesQueryBuilder.<AggregateT, Long, SnapshotT, EventT, EventIdT>builder()
+                    .eventClassifier(this::classify)
+                    .eventIdProvider(BaseEvent::getId)
+                    .eventVersionProvider(BaseEvent::getPosition)
+                    .snapshotVersionSetter((snapshot, at) -> {})
+                    .applyMoreEventsPredicate(query::shouldEventsBeApplied)
+                    .exceptionHandler((exception, snapshot, event) -> {
+                        throw Exceptions.propagate(exception);
+                    })
+                    .deprecator((snapshot, event) -> query.addToDeprecates(
+                            snapshot, Objects.requireNonNull(merges.get(event)).aggregate()))
+                    .build()
+                    .toReactiveQuery(
+                            this,
+                            this,
+                            this::counterpart,
+                            revert -> toFlowPublisher(Maybe.fromSupplier(() -> eventsById.get(revertedEventId(revert)))
+                                    .toFlowable()),
+                            this::emptySnapshot,
+                            this::apply)
+                    .computeSnapshot(aggregate, Long.MAX_VALUE);
+        }
+
+        @Override
+        public Flow.Publisher<SnapshotT> invoke(AggregateT aggregate, Long version) {
+            initialSnapshot.setAggregate(aggregate);
+            return toFlowPublisher(Flowable.just(initialSnapshot));
+        }
+
+        @Override
+        public Flow.Publisher<EventT> invoke(List<AggregateT> aggregates, @Nullable Long version, SnapshotT snapshot) {
+            return toFlowPublisher(Flowable.fromIterable(events));
+        }
+
+        @Override
+        public boolean hasMergeFreePrefix(SnapshotT snapshot) {
+            // The supplied snapshot-and-events pair has already passed the legacy reuse policy.
+            return true;
+        }
+
+        private Flow.Publisher<SnapshotT> emptySnapshot(AggregateT owner) {
+            // Merge restarts reuse the history already loaded for this replay and its cursor.
+            if (originLoaded) {
+                var snapshot = query.createEmptySnapshot();
+                snapshot.setAggregate(owner);
+                return toFlowPublisher(Flowable.just(snapshot));
+            }
+
+            return toFlowPublisher(fromPublisher(fromOrigin.get()).take(1).map(pair -> {
+                var snapshot = pair.first();
+                snapshot.setAggregate(owner);
+                events.clear();
+                events.addAll(pair.second());
+                events.forEach(event -> eventsById.put(event.getId(), event));
+                originLoaded = true;
+                return snapshot;
+            }));
+        }
+
+        @Override
+        public boolean replayMergeHistory() {
+            return true;
+        }
+
+        @Override
+        public Optional<Flow.Publisher<EventT>> beforeMerge(EventT event) {
+            var sourceEvents = merge(event)
+                    .flatMapPublisher(merge -> fromPublisher(query.findEventsBefore((EventT) merge.converse())))
+                    .doOnNext(source -> eventsById.putIfAbsent(source.getId(), source));
+            return Optional.of(toFlowPublisher(sourceEvents));
+        }
+
+        private Flow.Publisher<DeprecatedByResult<AggregateT, EventIdT>> counterpart(EventT event) {
+            return toFlowPublisher(merge(event)
+                    .map(merge -> new DeprecatedByResult<>(
+                            merge.aggregate(),
+                            Objects.requireNonNull(merge.converse().getId())))
+                    .toFlowable());
+        }
+
+        private Maybe<Merge<AggregateT, EventIdT, EventT>> merge(EventT event) {
+            return Maybe.defer(() -> {
+                var cached = merges.get(event);
+                if (cached != null) {
+                    return Maybe.just(cached);
+                }
+                var deprecates = (Deprecates<AggregateT, EventIdT, EventT>) event;
+                return fromPublisher(deprecates.getConverseObservable())
+                        .firstElement()
+                        .flatMap(converse -> fromPublisher(deprecates.getDeprecatedObservable())
+                                .firstElement()
+                                .map(deprecated -> new Merge<>(deprecated, converse)))
+                        .switchIfEmpty(Maybe.error(EmptyOutcome::new))
+                        .doOnSuccess(merge -> merges.put(event, merge));
+            });
+        }
+
+        @Override
+        public List<EventT> orderMergedEvents(List<EventT> history) {
+            return history.stream()
+                    .sorted(Comparator.comparing(BaseEvent::getTimestamp))
+                    .toList();
+        }
+
+        private EventType classify(EventT event) {
+            if (event instanceof RevertEvent<?, ?, ?>) {
+                return EventType.Revert;
+            }
+            return event instanceof Deprecates<?, ?, ?> ? EventType.Deprecates : EventType.Normal;
+        }
+
+        private Flow.Publisher<EventApplyOutcome> apply(EventT event, SnapshotT snapshot) {
+            if (event instanceof DeprecatedBy<AggregateT, EventIdT, EventT> marker) {
+                return toFlowPublisher(fromPublisher(marker.getDeprecatorObservable())
+                        .doOnNext(snapshot::setDeprecatedBy)
+                        .ignoreElements()
+                        .andThen(Flowable.just(EventApplyOutcome.CONTINUE)));
+            }
+            return toFlowPublisher(executor.applyEvent(query, snapshot, event)
+                    .map(outcome -> EventApplyOutcome.valueOf(outcome.name()))
+                    .switchIfEmpty(Flowable.error(EmptyOutcome::new)));
+        }
+    }
+
+    static <AggregateT, EventIdT, EventT extends BaseEvent<AggregateT, EventIdT, EventT>> @Nullable
+            EventT findRevertedEvent(EventT event, List<EventT> history) {
+        var target = revertedEventId(event);
+        return history.stream()
+                .filter(candidate -> Objects.equals(target, candidate.getId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static <AggregateT, EventIdT, EventT extends BaseEvent<AggregateT, EventIdT, EventT>>
+            EventIdT revertedEventId(EventT event) {
+        return ((RevertEvent<AggregateT, EventIdT, EventT>) event).getRevertedEventId();
+    }
+
+    private record Merge<AggregateT, EventIdT, EventT>(
+            AggregateT aggregate, DeprecatedBy<AggregateT, EventIdT, EventT> converse) {}
+
+    private static final class EmptyOutcome extends RuntimeException {}
+}

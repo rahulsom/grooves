@@ -1,21 +1,15 @@
 package com.github.rahulsom.grooves.queries;
 
-import static com.github.rahulsom.grooves.queries.internal.Utils.getApplicableEvents;
-import static com.github.rahulsom.grooves.queries.internal.Utils.getForwardOnlyEvents;
-import static com.github.rahulsom.grooves.queries.internal.Utils.returnOrRedirect;
-import static io.reactivex.rxjava3.core.Flowable.empty;
 import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
 
 import com.github.rahulsom.grooves.api.events.BaseEvent;
-import com.github.rahulsom.grooves.api.events.RevertEvent;
 import com.github.rahulsom.grooves.api.snapshots.TemporalSnapshot;
 import com.github.rahulsom.grooves.queries.internal.BaseQuery;
+import com.github.rahulsom.grooves.queries.internal.CoreQueryAdapter;
 import com.github.rahulsom.grooves.queries.internal.Pair;
 import com.github.rahulsom.grooves.queries.internal.QueryExecutor;
 import com.github.rahulsom.grooves.queries.internal.Utils;
-import io.reactivex.rxjava3.core.Flowable;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -129,25 +123,8 @@ public interface TemporalQuerySupport<
                             new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ").format(moment));
         }
 
-        return fromPublisher(getSnapshotAndEventsSince(aggregate, moment)).flatMap(seTuple2 -> {
-            List<EventT> events = seTuple2.second();
-            SnapshotT snapshot = seTuple2.first();
-
-            LoggerFactory.getLogger(getClass()).info("     Events including redirects: {}", Utils.stringify(events));
-
-            if (events.stream().anyMatch(RevertEvent.class::isInstance)) {
-                return fromPublisher(snapshot.getAggregateObservable())
-                        .flatMap(aggregate1 -> aggregate1 == null
-                                ? computeSnapshotAndEvents(aggregate, moment, redirect, events, snapshot)
-                                : empty())
-                        .map(Flowable::just)
-                        .defaultIfEmpty(
-                                fromPublisher(computeSnapshotAndEvents(aggregate, moment, redirect, events, snapshot)))
-                        .flatMap(it -> it);
-            } else {
-                return computeSnapshotAndEvents(aggregate, moment, redirect, events, snapshot);
-            }
-        });
+        return fromPublisher(getSnapshotAndEventsSince(aggregate, moment))
+                .flatMap(pair -> computeSnapshotAndEvents(aggregate, moment, redirect, pair.second(), pair.first()));
     }
 
     /**
@@ -164,31 +141,15 @@ public interface TemporalQuerySupport<
      */
     default Publisher<SnapshotT> computeSnapshotAndEvents(
             AggregateT aggregate, Date moment, boolean redirect, List<EventT> events, SnapshotT lastUsableSnapshot) {
-        lastUsableSnapshot.setAggregate(aggregate);
-
-        Flowable<EventT> forwardOnlyEvents = getForwardOnlyEvents(
-                events, getExecutor(), () -> fromPublisher(getSnapshotAndEventsSince(aggregate, moment, false)));
-
-        Flowable<EventT> applicableEvents = getApplicableEvents(
-                forwardOnlyEvents,
+        return CoreQueryAdapter.computeSnapshot(
+                this,
                 getExecutor(),
-                () -> fromPublisher(getSnapshotAndEventsSince(aggregate, moment, false)));
-
-        final Flowable<SnapshotT> snapshotTypeObservable =
-                getExecutor().applyEvents(this, lastUsableSnapshot, applicableEvents, new ArrayList<>(), aggregate);
-        return snapshotTypeObservable
-                .doOnNext(snapshot -> {
-                    if (!events.isEmpty()) {
-                        Utils.setLastEvent(snapshot, events.getLast());
-                    }
-                    LoggerFactory.getLogger(getClass()).info("  --> Computed: {}", snapshot);
-                })
-                .flatMap(it -> returnOrRedirect(
-                        redirect,
-                        events,
-                        it,
-                        () -> fromPublisher(it.getDeprecatedByObservable())
-                                .flatMap(x -> fromPublisher(computeSnapshot(x, moment)))));
+                aggregate,
+                lastUsableSnapshot,
+                events,
+                () -> getSnapshotAndEventsSince(aggregate, moment, false),
+                redirect,
+                (target, marker) -> computeSnapshot(target, moment));
     }
 
     @Override

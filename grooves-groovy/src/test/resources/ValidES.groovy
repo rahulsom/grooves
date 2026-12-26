@@ -2,6 +2,7 @@ import com.github.rahulsom.grooves.api.EventApplyOutcome
 import com.github.rahulsom.grooves.groovy.transformations.Query
 import com.github.rahulsom.grooves.queries.QuerySupport
 import groovy.transform.CompileStatic
+import io.reactivex.rxjava3.core.Flowable
 import org.jetbrains.annotations.NotNull
 import org.reactivestreams.Publisher
 
@@ -11,6 +12,8 @@ import static io.reactivex.rxjava3.core.Flowable.just
 
 @CompileStatic @Query(aggregate = Account, snapshot = Balance)
 class ValidESQuery implements QuerySupport<Account, Long, Transaction, String, Balance> {
+    Publisher<EventApplyOutcome> depositOutcome = just(CONTINUE)
+
     @NotNull @Override Balance createEmptySnapshot() {
         new Balance()
     }
@@ -21,7 +24,9 @@ class ValidESQuery implements QuerySupport<Account, Long, Transaction, String, B
         empty()
     }
     @NotNull @Override Publisher<Transaction> getUncomputedEvents(@NotNull Account aggregate, @NotNull Balance lastSnapshot, long version) {
-        empty()
+        version >= 1 && lastSnapshot.lastEventPosition == 0 ?
+                Flowable.<Transaction>just(new CashDeposit(aggregate: aggregate, id: 1L, position: 1L, timestamp: new Date(0))) :
+                Flowable.<Transaction>empty()
     }
     @NotNull @Override Publisher<Transaction> getUncomputedEvents(@NotNull Account aggregate, @NotNull Balance lastSnapshot, @NotNull Date snapshotTime) {
         empty()
@@ -36,11 +41,15 @@ class ValidESQuery implements QuerySupport<Account, Long, Transaction, String, B
     }
 
     @NotNull Publisher<EventApplyOutcome> applyCashDeposit(CashDeposit event, Balance snapshot) {
-        just(CONTINUE)
+        depositOutcome
     }
     @NotNull Publisher<EventApplyOutcome> applyCashWithdrawal(CashWithdrawal event, Balance snapshot) {
         just(CONTINUE)
     }
 }
 
-new ValidESQuery().computeSnapshot(new Account(), 0)
+def query = new ValidESQuery()
+if (binding.hasVariable('depositOutcome')) {
+    query.depositOutcome = binding.getVariable('depositOutcome') as Publisher<EventApplyOutcome>
+}
+query.computeSnapshot(new Account(), 1)

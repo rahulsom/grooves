@@ -5,10 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import grooves.example.javaee.Database;
 import grooves.example.javaee.domain.Patient;
+import grooves.example.javaee.domain.PatientDeprecatedBy;
+import grooves.example.javaee.domain.PatientDeprecates;
+import grooves.example.javaee.domain.PatientEvent;
 import grooves.example.javaee.domain.PatientHealth;
+import grooves.example.javaee.domain.ProcedurePerformed;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Date;
 import org.junit.jupiter.api.Test;
+import org.reactivestreams.Publisher;
 
 class CustomQuerySupportTest {
     private final Database snapshotStore = new Database();
@@ -48,5 +54,50 @@ class CustomQuerySupportTest {
 
         assertThat(bounded).isEmpty();
         assertThat(unbounded).containsExactly(snapshot);
+    }
+
+    @Test
+    void mergeRestartKeepsTheCursorAtTheHistoryItReplayed() {
+        var store = new Database();
+        var target = new Patient("target");
+        var source = new Patient("source");
+        var converse = new PatientDeprecatedBy(target);
+        var merge = new PatientDeprecates(converse, source);
+        converse.setConverse(merge);
+        store.addEvent(at(new ProcedurePerformed("source procedure", BigDecimal.TEN), source, 1, 1));
+        store.addEvent(at(converse, source, 2, 2));
+        store.addEvent(at(merge, target, 1, 3));
+
+        var accountQuery = new PatientAccountQuery() {
+            @Override
+            public Database getDatabase() {
+                return store;
+            }
+
+            @Override
+            public Publisher<PatientEvent> findEventsBefore(PatientEvent event) {
+                store.addEvent(at(new ProcedurePerformed("late procedure", BigDecimal.ONE), target, 2, 4));
+                return super.findEventsBefore(event);
+            }
+        };
+
+        var merged = fromPublisher(accountQuery.computeSnapshot(target, Long.MAX_VALUE))
+                .blockingFirst();
+        assertThat(merged.getLastEventPosition()).isEqualTo(1L);
+        assertThat(merged.getBalance()).isEqualByComparingTo(BigDecimal.TEN);
+        store.addSnapshot(merged);
+
+        var updated = fromPublisher(accountQuery.computeSnapshot(target, Long.MAX_VALUE))
+                .blockingFirst();
+        assertThat(updated.getLastEventPosition()).isEqualTo(2L);
+        assertThat(updated.getBalance()).isEqualByComparingTo(BigDecimal.valueOf(11));
+    }
+
+    private static PatientEvent at(PatientEvent event, Patient aggregate, long position, long id) {
+        event.setAggregate(aggregate);
+        event.setPosition(position);
+        event.setId(id);
+        event.setTimestamp(new Date(id));
+        return event;
     }
 }

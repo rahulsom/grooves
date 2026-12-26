@@ -1,9 +1,12 @@
 package com.github.rahulsom.grooves.impl;
 
+import com.github.rahulsom.grooves.EventApplyOutcome;
 import com.github.rahulsom.grooves.GroovesQuery;
 import com.github.rahulsom.grooves.GroovesResult;
 import com.github.rahulsom.grooves.ReactiveGroovesQuery;
 import com.github.rahulsom.grooves.functions.DeprecatedByProvider;
+import com.github.rahulsom.grooves.functions.EmptySnapshotProvider;
+import com.github.rahulsom.grooves.functions.EventHandler;
 import com.github.rahulsom.grooves.functions.EventsProvider;
 import com.github.rahulsom.grooves.functions.RevertedEventProvider;
 import com.github.rahulsom.grooves.functions.SnapshotProvider;
@@ -14,6 +17,8 @@ import com.github.rahulsom.grooves.rx.ReactiveSnapshotProvider;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Flow;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -35,6 +40,8 @@ public final class ReactiveGroovesQueryImpl<AggregateT, VersionOrTimestampT, Sna
     private final ReactiveEventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, EventT> eventsProvider;
     private final ReactiveDeprecatedByProvider<EventT, AggregateT, EventIdT> deprecatedByProvider;
     private final ReactiveRevertedEventProvider<EventT> revertedEventProvider;
+    private final @Nullable Function<AggregateT, Flow.Publisher<SnapshotT>> emptySnapshotProvider;
+    private final @Nullable BiFunction<EventT, SnapshotT, Flow.Publisher<EventApplyOutcome>> eventHandler;
     private final ReplayFactory<AggregateT, VersionOrTimestampT, SnapshotT, EventT, EventIdT> replayFactory;
 
     @Override
@@ -70,6 +77,21 @@ public final class ReactiveGroovesQueryImpl<AggregateT, VersionOrTimestampT, Sna
             }
 
             @Override
+            public boolean replayMergeHistory() {
+                return eventsProvider.replayMergeHistory();
+            }
+
+            @Override
+            public Stream<EventT> beforeMerge(EventT event) {
+                return eventsProvider.beforeMerge(event).stream().flatMap(history -> loads.all(() -> history).stream());
+            }
+
+            @Override
+            public List<EventT> orderMergedEvents(List<EventT> history) {
+                return eventsProvider.orderMergedEvents(history);
+            }
+
+            @Override
             public Optional<Boolean> hasMergeEvents(AggregateT aggregate, @Nullable VersionOrTimestampT at) {
                 return eventsProvider.hasMergeEvents(aggregate, at).map(publisher -> loads.one(() -> publisher));
             }
@@ -80,7 +102,13 @@ public final class ReactiveGroovesQueryImpl<AggregateT, VersionOrTimestampT, Sna
                 events,
                 event -> loads.one(() -> deprecatedByProvider.invoke(event)),
                 event -> loads.optional(() -> revertedEventProvider.invoke(event))
-                        .orElse(null));
+                        .orElse(null),
+                emptySnapshotProvider == null
+                        ? null
+                        : aggregate -> loads.one(() -> emptySnapshotProvider.apply(aggregate)),
+                eventHandler == null
+                        ? null
+                        : (event, snapshot) -> loads.one(() -> eventHandler.apply(event, snapshot)));
     }
 
     /**
@@ -101,12 +129,16 @@ public final class ReactiveGroovesQueryImpl<AggregateT, VersionOrTimestampT, Sna
          * @param events the adapted event history lookup
          * @param deprecatedBy the adapted merge counterpart lookup
          * @param revertedEvents the adapted reverted event lookup
+         * @param emptySnapshots the adapted empty snapshot provider, if configured
+         * @param applyEvent the adapted event handler, if configured
          * @return a query using the adapted lookups
          */
         GroovesQuery<AggregateT, VersionOrTimestampT, SnapshotT> create(
                 SnapshotProvider<AggregateT, VersionOrTimestampT, SnapshotT> snapshots,
                 EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, EventT> events,
                 DeprecatedByProvider<EventT, AggregateT, EventIdT> deprecatedBy,
-                RevertedEventProvider<EventT> revertedEvents);
+                RevertedEventProvider<EventT> revertedEvents,
+                @Nullable EmptySnapshotProvider<AggregateT, SnapshotT> emptySnapshots,
+                @Nullable EventHandler<EventT, SnapshotT> applyEvent);
     }
 }
