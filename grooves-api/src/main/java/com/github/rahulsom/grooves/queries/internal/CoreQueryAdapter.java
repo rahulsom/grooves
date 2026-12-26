@@ -127,6 +127,7 @@ public final class CoreQueryAdapter {
         private final Map<@Nullable EventIdT, EventT> eventsById = new HashMap<>();
         private final Map<EventT, Merge<AggregateT, EventIdT, EventT>> merges = new IdentityHashMap<>();
         private final List<EventT> events;
+        private boolean originLoaded;
 
         Replay(
                 BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
@@ -161,7 +162,7 @@ public final class CoreQueryAdapter {
                             this::counterpart,
                             revert -> toFlowPublisher(Maybe.fromSupplier(() -> eventsById.get(revertedEventId(revert)))
                                     .toFlowable()),
-                            this::reload,
+                            this::emptySnapshot,
                             this::apply)
                     .computeSnapshot(aggregate, Long.MAX_VALUE);
         }
@@ -183,13 +184,21 @@ public final class CoreQueryAdapter {
             return true;
         }
 
-        private Flow.Publisher<SnapshotT> reload(AggregateT owner) {
+        private Flow.Publisher<SnapshotT> emptySnapshot(AggregateT owner) {
+            // Merge restarts reuse the history already loaded for this replay and its cursor.
+            if (originLoaded) {
+                var snapshot = query.createEmptySnapshot();
+                snapshot.setAggregate(owner);
+                return toFlowPublisher(Flowable.just(snapshot));
+            }
+
             return toFlowPublisher(fromPublisher(fromOrigin.get()).take(1).map(pair -> {
                 var snapshot = pair.first();
                 snapshot.setAggregate(owner);
                 events.clear();
                 events.addAll(pair.second());
                 events.forEach(event -> eventsById.put(event.getId(), event));
+                originLoaded = true;
                 return snapshot;
             }));
         }
@@ -254,7 +263,6 @@ public final class CoreQueryAdapter {
                         .andThen(Flowable.just(EventApplyOutcome.CONTINUE)));
             }
             return toFlowPublisher(executor.applyEvent(query, snapshot, event)
-                    .take(1)
                     .map(outcome -> EventApplyOutcome.valueOf(outcome.name()))
                     .switchIfEmpty(Flowable.error(EmptyOutcome::new)));
         }
