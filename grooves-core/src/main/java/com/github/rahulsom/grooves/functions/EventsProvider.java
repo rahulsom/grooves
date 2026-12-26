@@ -30,6 +30,15 @@ public interface EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, Even
             List<AggregateT> aggregates, @Nullable VersionOrTimestampT versionOrTimestamp, SnapshotT lastSnapshot);
 
     /**
+     * Selects sequential merge replay when source histories are fetched per merge marker.
+     *
+     * @return whether reaching an inbound merge should restart replay with its source history
+     */
+    default boolean replayMergeHistory() {
+        return false;
+    }
+
+    /**
      * Supplies additional history for an active inbound merge when its source events are loaded
      * separately. The returned history should end at the source's merge marker.
      *

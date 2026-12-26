@@ -1,7 +1,9 @@
 package com.github.rahulsom.grooves.impl;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -30,28 +32,44 @@ public final class RevertReplay {
             Predicate<EventT> isRevert,
             UnaryOperator<@Nullable EventT> target,
             Function<EventT, @Nullable EventIdT> eventId) {
+        var resolution = resolve(history, isRevert, target, eventId);
+        return resolution.missingTarget() ? Optional.empty() : Optional.of(resolution.events());
+    }
+
+    static <EventT, EventIdT> Resolution<EventT> resolve(
+            List<EventT> history,
+            Predicate<EventT> isRevert,
+            UnaryOperator<@Nullable EventT> target,
+            Function<EventT, @Nullable EventIdT> eventId) {
         var reverts = new ArrayList<EventT>();
         List<EventT> forward = new ArrayList<>();
         for (var event : history) {
             (isRevert.test(event) ? reverts : forward).add(event);
         }
         var canceled = new HashSet<EventIdT>();
+        var canceledByIdentity = Collections.newSetFromMap(new IdentityHashMap<EventT, Boolean>());
+        boolean missing = false;
         while (!reverts.isEmpty()) {
             var reverted = target.apply(reverts.removeLast());
             if (reverted == null) {
-                return Optional.empty();
+                missing = true;
+                continue;
             }
             var id = eventId.apply(reverted);
             Predicate<EventT> matchesTarget =
                     candidate -> id == null ? candidate == reverted : Objects.equals(id, eventId.apply(candidate));
             if (reverts.removeIf(matchesTarget) || forward.removeIf(matchesTarget)) {
-                if (id != null) {
+                if (id == null) {
+                    canceledByIdentity.add(reverted);
+                } else {
                     canceled.add(id);
                 }
-            } else if (id == null || !canceled.contains(id)) {
-                return Optional.empty();
+            } else if (id == null ? !canceledByIdentity.contains(reverted) : !canceled.contains(id)) {
+                missing = true;
             }
         }
-        return Optional.of(forward);
+        return new Resolution<>(forward, missing);
     }
+
+    record Resolution<EventT>(List<EventT> events, boolean missingTarget) {}
 }

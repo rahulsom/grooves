@@ -77,6 +77,11 @@ public final class ReactiveGroovesQueryImpl<AggregateT, VersionOrTimestampT, Sna
             }
 
             @Override
+            public boolean replayMergeHistory() {
+                return eventsProvider.replayMergeHistory();
+            }
+
+            @Override
             public Stream<EventT> beforeMerge(EventT event) {
                 return eventsProvider.beforeMerge(event).stream().flatMap(history -> loads.all(() -> history).stream());
             }

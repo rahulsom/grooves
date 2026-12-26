@@ -75,7 +75,7 @@ public class QueryExecutor<
                                 aggregate,
                                 initialSnapshot,
                                 history,
-                                () -> just(new Pair<>(initialSnapshot, history)))
+                                () -> just(new Pair<>(query.createEmptySnapshot(), history)))
                         .map(Pair::first));
     }
 

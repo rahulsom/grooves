@@ -189,10 +189,14 @@ public final class CoreQueryAdapter {
                 snapshot.setAggregate(owner);
                 events.clear();
                 events.addAll(pair.second());
-                eventsById.clear();
-                events.forEach(event -> eventsById.putIfAbsent(event.getId(), event));
+                events.forEach(event -> eventsById.put(event.getId(), event));
                 return snapshot;
             }));
+        }
+
+        @Override
+        public boolean replayMergeHistory() {
+            return true;
         }
 
         @Override
