@@ -4,6 +4,7 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 
 import com.github.rahulsom.grooves.test.AbstractPatientTest;
 import com.github.rahulsom.grooves.test.RestClient;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -19,7 +20,7 @@ import org.testcontainers.mongodb.MongoDBContainer;
 @Testcontainers
 class PatientTest extends AbstractPatientTest {
     @Container
-    static MongoDBContainer mongoDBContainer = new MongoDBContainer("mongo:4.4.0");
+    private static final MongoDBContainer mongoDBContainer = new MongoDBContainer("mongo:4.4.0");
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
@@ -35,6 +36,7 @@ class PatientTest extends AbstractPatientTest {
     int serverPort;
 
     @Override
+    @NonNull
     public RestClient getRest() {
         return new RestClient("http://localhost:" + serverPort + "/");
     }
