@@ -12,7 +12,6 @@ import java.util.function.Supplier;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,8 +53,7 @@ public class OnSpec<
      *
      * @return The event after persisting
      */
-    @NotNull
-    public <T extends EventT> T apply(@NotNull T event) {
+    public <T extends EventT> T apply(T event) {
         event.setAggregate(Objects.requireNonNull(aggregate));
 
         if (event.getPosition() == 0) {
@@ -80,9 +78,8 @@ public class OnSpec<
      *
      * @return The snapshot after persisting
      */
-    @NotNull
     public <QueryT extends QuerySupport<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> SnapshotT snapshotWith(
-            @NotNull QueryT query, @NotNull Consumer<SnapshotT> beforePersist) {
+            QueryT query, Consumer<SnapshotT> beforePersist) {
 
         final var snapshotT = fromPublisher(query.computeSnapshot(Objects.requireNonNull(aggregate), Long.MAX_VALUE))
                 .blockingFirst();
@@ -104,9 +101,8 @@ public class OnSpec<
      *
      * @return The snapshot after persisting
      */
-    @NotNull
     public <QueryT extends QuerySupport<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> SnapshotT snapshotWith(
-            @NotNull QueryT query) {
+            QueryT query) {
         return snapshotWith(query, snapshotT -> {});
     }
 }

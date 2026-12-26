@@ -3,7 +3,6 @@ package com.github.rahulsom.grooves.queries;
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import com.github.rahulsom.grooves.queries.internal.QueryExecutor;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 
 /**
@@ -26,15 +25,13 @@ public interface QuerySupport<
         extends TemporalQuerySupport<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>,
                 VersionedQuerySupport<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> {
 
-    @NotNull
     @Override
     default QueryExecutor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT, ?> getExecutor() {
         return new QueryExecutor<>();
     }
 
-    @NotNull
     @Override
-    default Publisher<EventT> findEventsBefore(@NotNull EventT event) {
+    default Publisher<EventT> findEventsBefore(EventT event) {
         return VersionedQuerySupport.super.findEventsBefore(event);
     }
 }

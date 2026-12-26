@@ -3,7 +3,6 @@ package com.github.rahulsom.grooves.queries.internal;
 import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.snapshots.internal.BaseSnapshot;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 
 /**
@@ -33,15 +32,13 @@ public interface SimpleQuery<
      * @param snapshot The snapshot to apply the event to
      * @return A Publisher that returns the outcome of applying the event
      */
-    @NotNull
-    Publisher<EventApplyOutcome> applyEvent(@NotNull ApplicableEventT event, @NotNull SnapshotT snapshot);
+    Publisher<EventApplyOutcome> applyEvent(ApplicableEventT event, SnapshotT snapshot);
 
     /**
      * Returns the executor to use for applying events.
      *
      * @return The executor to use for applying events
      */
-    @NotNull
     @Override
     default SimpleExecutor<AggregateT, EventIdT, EventT, ?, SnapshotIdT, SnapshotT, ?> getExecutor() {
         return new SimpleExecutor<>();

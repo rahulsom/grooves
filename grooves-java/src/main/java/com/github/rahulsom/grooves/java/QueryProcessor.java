@@ -21,7 +21,6 @@ import javax.lang.model.element.AnnotationValue;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Checks if a {@link Query} for a given {@link Aggregate} handles all {@link Event}s.
@@ -94,7 +93,6 @@ public class QueryProcessor extends AbstractProcessor {
         }
     }
 
-    @NotNull
     private List<String> getExpectedMethods(
             Map<? extends ExecutableElement, ? extends AnnotationValue> elementValues,
             Map<String, List<String>> eventsByAggregate) {
@@ -115,7 +113,6 @@ public class QueryProcessor extends AbstractProcessor {
         return expectedMethods;
     }
 
-    @NotNull
     private Optional<String> getAttributeClass(
             Map<? extends ExecutableElement, ? extends AnnotationValue> elementValues, String attributeName) {
         return elementValues.entrySet().stream()

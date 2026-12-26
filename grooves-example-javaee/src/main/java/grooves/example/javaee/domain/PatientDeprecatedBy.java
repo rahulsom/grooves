@@ -8,7 +8,6 @@ import java.util.Objects;
 import javax.xml.bind.annotation.XmlTransient;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
@@ -25,13 +24,11 @@ public class PatientDeprecatedBy extends PatientEvent implements DeprecatedBy<Pa
     }
 
     @Override
-    @NotNull
     @XmlTransient
     public Publisher<PatientDeprecates> getConverseObservable() {
         return toPublisher(just(getConverse()));
     }
 
-    @NotNull
     @XmlTransient
     public Publisher<Patient> getDeprecatorObservable() {
         return toPublisher(just(deprecator));

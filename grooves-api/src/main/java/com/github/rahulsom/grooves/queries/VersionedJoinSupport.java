@@ -5,7 +5,6 @@ import com.github.rahulsom.grooves.api.events.DisjoinEvent;
 import com.github.rahulsom.grooves.api.events.JoinEvent;
 import com.github.rahulsom.grooves.api.snapshots.VersionedJoin;
 import com.github.rahulsom.grooves.queries.internal.JoinExecutor;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Default interface that makes versioned joins easier to write.
@@ -44,7 +43,6 @@ public interface VersionedJoinSupport<
      */
     Class<DisjoinEventT> getDisjoinEventClass();
 
-    @NotNull
     @Override
     default JoinExecutor<
                     AggregateT,

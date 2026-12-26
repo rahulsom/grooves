@@ -19,7 +19,6 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,7 +52,6 @@ public class Utils {
      *
      * @return An observable of a snapshot.
      */
-    @NotNull
     public static <
                     AggregateT,
                     EventIdT,
@@ -62,9 +60,9 @@ public class Utils {
                     SnapshotT extends BaseSnapshot<AggregateT, SnapshotIdT, EventIdT, EventT>>
             Flowable<SnapshotT> returnOrRedirect(
                     boolean redirect,
-                    @NotNull List<EventT> events,
-                    @NotNull SnapshotT it,
-                    @NotNull Supplier<Flowable<SnapshotT>> redirectedSnapshot) {
+                    List<EventT> events,
+                    SnapshotT it,
+                    Supplier<Flowable<SnapshotT>> redirectedSnapshot) {
         final EventT lastEvent = events.isEmpty() ? null : events.getLast();
 
         final boolean redirectToDeprecator = lastEvent instanceof DeprecatedBy && redirect;
@@ -90,7 +88,6 @@ public class Utils {
      *
      * @return an observable of forward only events
      */
-    @NotNull
     public static <
                     AggregateT,
                     EventIdT,
@@ -99,9 +96,9 @@ public class Utils {
                     SnapshotT extends BaseSnapshot<AggregateT, SnapshotIdT, EventIdT, EventT>,
                     ExecutorT extends Executor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>>
             Flowable<EventT> getForwardOnlyEvents(
-                    @NotNull List<EventT> events,
-                    @NotNull ExecutorT executor,
-                    @NotNull Supplier<Flowable<Pair<SnapshotT, List<EventT>>>> fallbackSnapshotAndEvents) {
+                    List<EventT> events,
+                    ExecutorT executor,
+                    Supplier<Flowable<Pair<SnapshotT, List<EventT>>>> fallbackSnapshotAndEvents) {
         return executor.applyReverts(fromIterable(events))
                 .toList()
                 .map(Flowable::just)
@@ -122,8 +119,7 @@ public class Utils {
      *
      * @return A String representation of events
      */
-    @NotNull
-    public static <EventT extends BaseEvent<?, ?, ?>> String stringify(@NotNull List<EventT> events) {
+    public static <EventT extends BaseEvent<?, ?, ?>> String stringify(List<EventT> events) {
         return events.stream().map(EventT::toString).collect(JOIN_EVENTS);
     }
 
@@ -135,8 +131,7 @@ public class Utils {
      *
      * @return A String representation of events
      */
-    @NotNull
-    public static <EventT extends BaseEvent<?, ?, ?>> String ids(@NotNull List<EventT> events) {
+    public static <EventT extends BaseEvent<?, ?, ?>> String ids(List<EventT> events) {
         return events.stream().map(BaseEvent::getId).map(String::valueOf).collect(JOIN_EVENT_IDS);
     }
 
@@ -147,7 +142,7 @@ public class Utils {
      * @param snapshot The snapshot
      * @param event    The last event
      */
-    public static void setLastEvent(@NotNull BaseSnapshot<?, ?, ?, ?> snapshot, @NotNull BaseEvent<?, ?, ?> event) {
+    public static void setLastEvent(BaseSnapshot<?, ?, ?, ?> snapshot, BaseEvent<?, ?, ?> event) {
         if (snapshot instanceof VersionedSnapshot<?, ?, ?, ?> versionedSnapshot) {
             versionedSnapshot.setLastEventPosition(event.getPosition());
         }
@@ -177,9 +172,9 @@ public class Utils {
                     SnapshotIdT,
                     SnapshotT extends BaseSnapshot<AggregateT, SnapshotIdT, EventIdT, EventT>>
             Flowable<EventT> getApplicableEvents(
-                    @NotNull Flowable<EventT> forwardOnlyEvents,
-                    @NotNull Executor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> executor,
-                    @NotNull Supplier<Flowable<Pair<SnapshotT, List<EventT>>>> snapshotAndEventsSince) {
+                    Flowable<EventT> forwardOnlyEvents,
+                    Executor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> executor,
+                    Supplier<Flowable<Pair<SnapshotT, List<EventT>>>> snapshotAndEventsSince) {
         return forwardOnlyEvents
                 .filter(Deprecates.class::isInstance)
                 .toList()
@@ -215,7 +210,6 @@ public class Utils {
      *
      * @return A flowable with one pair of snapshot and list of events.
      */
-    @NotNull
     public static <
                     AggregateT,
                     EventIdT,
@@ -224,10 +218,10 @@ public class Utils {
                     SnapshotT extends BaseSnapshot<AggregateT, SnapshotIdT, EventIdT, EventT>>
             Flowable<Pair<SnapshotT, List<EventT>>> getSnapshotsWithReuse(
                     boolean reuseEarlierSnapshot,
-                    @NotNull Supplier<Flowable<SnapshotT>> lastUsableSnapshot,
-                    @NotNull Function<SnapshotT, Publisher<EventT>> uncomputedEvents,
-                    @NotNull Supplier<Flowable<Pair<SnapshotT, List<EventT>>>> nonReusableSnapshotAndEvents,
-                    @NotNull Supplier<SnapshotT> emptySnapshot) {
+                    Supplier<Flowable<SnapshotT>> lastUsableSnapshot,
+                    Function<SnapshotT, Publisher<EventT>> uncomputedEvents,
+                    Supplier<Flowable<Pair<SnapshotT, List<EventT>>>> nonReusableSnapshotAndEvents,
+                    Supplier<SnapshotT> emptySnapshot) {
         if (reuseEarlierSnapshot) {
             return lastUsableSnapshot
                     .get()

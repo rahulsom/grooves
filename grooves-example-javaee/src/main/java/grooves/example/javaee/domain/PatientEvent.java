@@ -10,7 +10,6 @@ import java.util.Date;
 import java.util.Objects;
 import javax.xml.bind.annotation.XmlTransient;
 import lombok.Data;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
@@ -33,7 +32,6 @@ public abstract class PatientEvent implements BaseEvent<Patient, Long, PatientEv
     @XmlTransient
     // tag::documented[]
     @Override
-    @NotNull
     public Publisher<Patient> getAggregateObservable() { // <5>
         return toPublisher(aggregate != null ? just(aggregate) : empty());
     }

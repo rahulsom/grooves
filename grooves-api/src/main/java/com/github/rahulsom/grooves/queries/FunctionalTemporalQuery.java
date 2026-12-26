@@ -13,7 +13,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import lombok.Builder;
 import lombok.Generated;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
@@ -46,52 +45,45 @@ public class FunctionalTemporalQuery<
     private final @Nullable TriFunction<Exception, SnapshotT, EventT, Publisher<EventApplyOutcome>> exceptionHandler;
     private final @Nullable BiFunction<EventT, SnapshotT, Publisher<EventApplyOutcome>> eventHandler;
 
-    @NotNull
     @Override
     public SimpleExecutor<AggregateT, EventIdT, EventT, ?, SnapshotIdT, SnapshotT, ?> getExecutor() {
         return new SimpleExecutor<>();
     }
 
-    @NotNull
     @Override
-    public Publisher<SnapshotT> getSnapshot(@Nullable Date maxTimestamp, @NotNull AggregateT aggregate) {
+    public Publisher<SnapshotT> getSnapshot(@Nullable Date maxTimestamp, AggregateT aggregate) {
         return Objects.requireNonNull(snapshot).apply(maxTimestamp, aggregate);
     }
 
-    @NotNull
     @Override
     public SnapshotT createEmptySnapshot() {
         return Objects.requireNonNull(emptySnapshot).get();
     }
 
-    @NotNull
     @Override
     public Publisher<EventT> getUncomputedEvents(
-            @NotNull AggregateT aggregate, @Nullable SnapshotT lastSnapshot, @NotNull Date snapshotTime) {
+            AggregateT aggregate, @Nullable SnapshotT lastSnapshot, Date snapshotTime) {
         Objects.requireNonNull(events);
         return events.apply(aggregate, lastSnapshot, snapshotTime);
     }
 
     @Override
-    public boolean shouldEventsBeApplied(@NotNull SnapshotT snapshot) {
+    public boolean shouldEventsBeApplied(SnapshotT snapshot) {
         return Objects.requireNonNull(applyEvents).test(snapshot);
     }
 
     @Override
-    public void addToDeprecates(@NotNull SnapshotT snapshot, @NotNull AggregateT deprecatedAggregate) {
+    public void addToDeprecates(SnapshotT snapshot, AggregateT deprecatedAggregate) {
         Objects.requireNonNull(deprecator).accept(snapshot, deprecatedAggregate);
     }
 
-    @NotNull
     @Override
-    public Publisher<EventApplyOutcome> onException(
-            @NotNull Exception e, @NotNull SnapshotT snapshot, @NotNull EventT event) {
+    public Publisher<EventApplyOutcome> onException(Exception e, SnapshotT snapshot, EventT event) {
         return Objects.requireNonNull(exceptionHandler).apply(e, snapshot, event);
     }
 
-    @NotNull
     @Override
-    public Publisher<EventApplyOutcome> applyEvent(@NotNull EventT event, @NotNull SnapshotT snapshot) {
+    public Publisher<EventApplyOutcome> applyEvent(EventT event, SnapshotT snapshot) {
         return Objects.requireNonNull(eventHandler).apply(event, snapshot);
     }
 

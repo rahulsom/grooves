@@ -9,7 +9,6 @@ import java.util.function.Supplier;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * DSL to simplify writing code with Events.
@@ -41,13 +40,12 @@ public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT
      *
      * @return The aggregate after all the code has been executed
      */
-    @NotNull
     public <SnapshotIdT, SnapshotT extends Snapshot<AggregateT, SnapshotIdT, EventIdT, EventT>> AggregateT on(
-            @NotNull AggregateT aggregate,
-            @NotNull Consumer entityConsumer,
-            @NotNull Supplier<Long> positionSupplier,
-            @NotNull Supplier<Date> timestampSupplier,
-            @NotNull Consumer<OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> closure) {
+            AggregateT aggregate,
+            Consumer entityConsumer,
+            Supplier<Long> positionSupplier,
+            Supplier<Date> timestampSupplier,
+            Consumer<OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> closure) {
 
         OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> spec = new OnSpec<>();
         spec.setAggregate(aggregate);
@@ -72,12 +70,11 @@ public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT
      *
      * @return The aggregate after all the code has been executed
      */
-    @NotNull
     public <SnapshotIdT, SnapshotT extends Snapshot<AggregateT, SnapshotIdT, EventIdT, EventT>> AggregateT on(
-            @NotNull AggregateT aggregate,
-            @NotNull Consumer entityConsumer,
-            @NotNull Supplier<Long> positionSupplier,
-            @NotNull Consumer<OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> closure) {
+            AggregateT aggregate,
+            Consumer entityConsumer,
+            Supplier<Long> positionSupplier,
+            Consumer<OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> closure) {
         return on(aggregate, entityConsumer, positionSupplier, Date::new, closure);
     }
 
@@ -93,11 +90,10 @@ public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT
      *
      * @return The aggregate after all the code has been executed
      */
-    @NotNull
     public <SnapshotIdT, SnapshotT extends Snapshot<AggregateT, SnapshotIdT, EventIdT, EventT>> AggregateT on(
-            @NotNull AggregateT aggregate,
-            @NotNull Consumer entityConsumer,
-            @NotNull Consumer<OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> closure) {
+            AggregateT aggregate,
+            Consumer entityConsumer,
+            Consumer<OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> closure) {
         return on(aggregate, entityConsumer, defaultPositionSupplier::incrementAndGet, Date::new, closure);
     }
 }

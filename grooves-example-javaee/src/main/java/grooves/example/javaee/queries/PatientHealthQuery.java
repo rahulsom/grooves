@@ -14,7 +14,6 @@ import grooves.example.javaee.domain.PaymentMade;
 import grooves.example.javaee.domain.ProcedurePerformed;
 import javax.inject.Inject;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 
 @Getter
@@ -29,14 +28,13 @@ public class PatientHealthQuery implements CustomQuerySupport<PatientHealth> {
         return PatientHealth.class;
     }
 
-    @NotNull
     @Override
     public PatientHealth createEmptySnapshot() {
         return new PatientHealth();
     }
 
     @Override
-    public void addToDeprecates(@NotNull PatientHealth snapshot, @NotNull Patient deprecatedAggregate) {
+    public void addToDeprecates(PatientHealth snapshot, Patient deprecatedAggregate) {
         snapshot.getDeprecates().add(deprecatedAggregate);
     }
 

@@ -13,7 +13,6 @@ import java.util.Date;
 import java.util.List;
 import javax.xml.bind.annotation.XmlTransient;
 import lombok.Data;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
@@ -35,7 +34,6 @@ public class PatientAccount
 
     // end::documented[]
 
-    @NotNull
     @Override
     @XmlTransient
     // tag::documented[]
@@ -44,7 +42,6 @@ public class PatientAccount
     }
 
     // end::documented[]
-    @NotNull
     @Override
     @XmlTransient
     // tag::documented[]
@@ -53,7 +50,6 @@ public class PatientAccount
     }
 
     // end::documented[]
-    @NotNull
     @Override
     @XmlTransient
     // tag::documented[]

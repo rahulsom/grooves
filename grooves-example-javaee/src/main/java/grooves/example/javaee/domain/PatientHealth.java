@@ -12,7 +12,6 @@ import java.util.Date;
 import java.util.List;
 import javax.xml.bind.annotation.XmlTransient;
 import lombok.Data;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
@@ -48,21 +47,18 @@ public class PatientHealth implements Snapshot<Patient, Long, Long, PatientEvent
      */
     private @Nullable String name;
 
-    @NotNull
     @Override
     @XmlTransient
     public Publisher<Patient> getAggregateObservable() {
         return toPublisher(aggregate != null ? just(aggregate) : empty());
     }
 
-    @NotNull
     @Override
     @XmlTransient
     public Publisher<Patient> getDeprecatedByObservable() {
         return toPublisher(deprecatedBy != null ? just(deprecatedBy) : empty());
     }
 
-    @NotNull
     @Override
     @XmlTransient
     public Publisher<Patient> getDeprecatesObservable() {

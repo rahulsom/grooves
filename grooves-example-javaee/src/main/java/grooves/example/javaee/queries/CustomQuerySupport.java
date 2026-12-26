@@ -19,7 +19,6 @@ import java.util.Date;
 import java.util.Objects;
 import java.util.function.Predicate;
 import org.apache.commons.lang3.SerializationUtils;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 import org.slf4j.LoggerFactory;
@@ -51,10 +50,9 @@ public interface CustomQuerySupport<
      */
     Class<SnapshotT> getSnapshotClass();
 
-    @NotNull
     // tag::documented[]
     @Override
-    default Publisher<SnapshotT> getSnapshot(long maxPosition, @NotNull Patient aggregate) {
+    default Publisher<SnapshotT> getSnapshot(long maxPosition, Patient aggregate) {
         // <3>
         // end::documented[]
         final var stream = getDatabase().snapshots(getSnapshotClass());
@@ -68,9 +66,8 @@ public interface CustomQuerySupport<
         // tag::documented[]
     }
 
-    @NotNull
     @Override
-    default Publisher<SnapshotT> getSnapshot(@Nullable Date maxTimestamp, @NotNull Patient aggregate) { // <4>
+    default Publisher<SnapshotT> getSnapshot(@Nullable Date maxTimestamp, Patient aggregate) { // <4>
         // end::documented[]
         final var stream = getDatabase().snapshots(getSnapshotClass());
         return toPublisher(from(stream::iterator)
@@ -101,26 +98,23 @@ public interface CustomQuerySupport<
 
     // tag::documented[]
     @Override
-    default boolean shouldEventsBeApplied(@NotNull SnapshotT snapshot) { // <5>
+    default boolean shouldEventsBeApplied(SnapshotT snapshot) { // <5>
         // end::documented[]
         return true;
         // tag::documented[]
     }
 
-    @NotNull
     @Override
-    default Publisher<EventApplyOutcome> onException(
-            @NotNull Exception e, @NotNull SnapshotT snapshot, @NotNull PatientEvent event) { // <6>
+    default Publisher<EventApplyOutcome> onException(Exception e, SnapshotT snapshot, PatientEvent event) { // <6>
         // end::documented[]
         LoggerFactory.getLogger(getClass()).error("Error computing snapshot", e);
         return toPublisher(just(CONTINUE));
         // tag::documented[]
     }
 
-    @NotNull
     @Override
     default Publisher<PatientEvent> getUncomputedEvents(
-            @NotNull Patient aggregate, @Nullable SnapshotT lastSnapshot, long version) {
+            Patient aggregate, @Nullable SnapshotT lastSnapshot, long version) {
         // <7>
         // end::documented[]
         Predicate<PatientEvent> patientEventPredicate = x -> {
@@ -139,10 +133,9 @@ public interface CustomQuerySupport<
         // tag::documented[]
     }
 
-    @NotNull
     @Override
     default Publisher<PatientEvent> getUncomputedEvents(
-            @NotNull Patient aggregate, @Nullable SnapshotT lastSnapshot, @NotNull Date snapshotTime) {
+            Patient aggregate, @Nullable SnapshotT lastSnapshot, Date snapshotTime) {
         // <8>
         // end::documented[]
         Predicate<PatientEvent> patientEventPredicate = it -> Objects.equals(aggregate, it.getAggregate())
