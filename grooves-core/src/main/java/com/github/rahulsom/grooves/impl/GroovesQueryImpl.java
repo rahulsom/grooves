@@ -280,7 +280,7 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
         return events.stream().anyMatch(event -> Objects.equals(eventIdProvider.invoke(event), id));
     }
 
-    private void removeDeprecatedForwardEvents(SnapshotT snapshot, ArrayList<EventT> forwardEvents) {
+    private void removeDeprecatedForwardEvents(SnapshotT snapshot, List<EventT> forwardEvents) {
         final var deprecatesEvents = forwardEvents.stream()
                 .filter(event -> eventClassifier.invoke(event) == EventType.Deprecates)
                 .collect(Collectors.toCollection(ArrayList::new));
@@ -293,8 +293,7 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
         }
     }
 
-    private void classifyEventsByDirection(
-            List<EventT> events, ArrayList<EventT> revertEvents, ArrayList<EventT> forwardEvents) {
+    private void classifyEventsByDirection(List<EventT> events, List<EventT> revertEvents, List<EventT> forwardEvents) {
         for (EventT event : events) {
             if (eventClassifier.invoke(event) == EventType.Revert) {
                 revertEvents.add(event);
@@ -304,12 +303,13 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
         }
     }
 
-    private boolean revertsRequireReplay(
-            ArrayList<EventT> revertEvents, String indent, ArrayList<EventT> forwardEvents) {
+    private boolean revertsRequireReplay(List<EventT> revertEvents, String indent, List<EventT> forwardEvents) {
         var canceled = new HashSet<EventT>();
         while (!revertEvents.isEmpty()) {
             var mostRecentRevert = revertEvents.removeLast();
             var revertedEvent = revertedEventProvider.invoke(mostRecentRevert);
+
+            assert revertedEvent != null;
 
             if (revertEvents.remove(revertedEvent)) {
                 canceled.add(revertedEvent);
