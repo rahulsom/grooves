@@ -1,23 +1,14 @@
 package com.github.rahulsom.grooves.queries;
 
-import static com.github.rahulsom.grooves.queries.internal.Utils.getApplicableEvents;
-import static com.github.rahulsom.grooves.queries.internal.Utils.getForwardOnlyEvents;
-import static com.github.rahulsom.grooves.queries.internal.Utils.returnOrRedirect;
-import static io.reactivex.rxjava3.core.Flowable.empty;
 import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
 
 import com.github.rahulsom.grooves.api.events.BaseEvent;
-import com.github.rahulsom.grooves.api.events.DeprecatedBy;
-import com.github.rahulsom.grooves.api.events.Deprecates;
-import com.github.rahulsom.grooves.api.events.RevertEvent;
 import com.github.rahulsom.grooves.api.snapshots.VersionedSnapshot;
 import com.github.rahulsom.grooves.queries.internal.BaseQuery;
+import com.github.rahulsom.grooves.queries.internal.CoreQueryAdapter;
 import com.github.rahulsom.grooves.queries.internal.Pair;
 import com.github.rahulsom.grooves.queries.internal.QueryExecutor;
 import com.github.rahulsom.grooves.queries.internal.Utils;
-import io.reactivex.rxjava3.core.Flowable;
-import io.reactivex.rxjava3.functions.Function;
-import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
@@ -144,24 +135,8 @@ public interface VersionedQuerySupport<
                         aggregate,
                         version == Long.MAX_VALUE ? "<LATEST>" : version);
 
-        return fromPublisher(getSnapshotAndEventsSince(aggregate, version)).flatMap(seTuple2 -> {
-            List<EventT> events = seTuple2.second();
-            SnapshotT lastUsableSnapshot = seTuple2.first();
-
-            LoggerFactory.getLogger(getClass()).info("     Events including redirects: {}", Utils.stringify(events));
-
-            if (events.stream().anyMatch(RevertEvent.class::isInstance)) {
-                return fromPublisher(lastUsableSnapshot.getAggregateObservable())
-                        .flatMap(aggregate1 -> aggregate1 == null
-                                ? computeSnapshotAndEvents(aggregate, version, redirect, events, lastUsableSnapshot)
-                                : empty())
-                        .map(Flowable::just)
-                        .defaultIfEmpty(fromPublisher(
-                                computeSnapshotAndEvents(aggregate, version, redirect, events, lastUsableSnapshot)))
-                        .flatMap(it -> it);
-            }
-            return computeSnapshotAndEvents(aggregate, version, redirect, events, lastUsableSnapshot);
-        });
+        return fromPublisher(getSnapshotAndEventsSince(aggregate, version))
+                .flatMap(pair -> computeSnapshotAndEvents(aggregate, version, redirect, pair.second(), pair.first()));
     }
 
     /**
@@ -178,42 +153,16 @@ public interface VersionedQuerySupport<
      */
     default Publisher<SnapshotT> computeSnapshotAndEvents(
             AggregateT aggregate, long version, boolean redirect, List<EventT> events, SnapshotT lastUsableSnapshot) {
-        lastUsableSnapshot.setAggregate(aggregate);
-
-        Flowable<EventT> forwardOnlyEvents = getForwardOnlyEvents(
-                events, getExecutor(), () -> fromPublisher(getSnapshotAndEventsSince(aggregate, version, false)));
-
-        Flowable<EventT> applicableEvents = getApplicableEvents(
-                forwardOnlyEvents,
+        return CoreQueryAdapter.computeSnapshot(
+                this,
                 getExecutor(),
-                () -> fromPublisher(getSnapshotAndEventsSince(aggregate, version, false)));
-
-        final Flowable<SnapshotT> snapshotObservable =
-                getExecutor().applyEvents(this, lastUsableSnapshot, applicableEvents, new ArrayList<>(), aggregate);
-
-        EventT lastEvent = events.isEmpty() ? null : events.getLast();
-
-        Function<AggregateT, Publisher<SnapshotT>> deprecatorToSnapshot = x -> {
-            DeprecatedBy deprecatedBy = (DeprecatedBy) lastEvent;
-            Flowable<Deprecates> deprecatesFlowable = deprecatedBy == null
-                    ? Flowable.empty()
-                    : fromPublisher((Publisher<Deprecates>) deprecatedBy.getConverseObservable());
-            return deprecatesFlowable.flatMap(deprecates -> computeSnapshot(x, deprecates.getPosition()));
-        };
-
-        return snapshotObservable
-                .doOnNext(snapshot -> {
-                    if (lastEvent != null) {
-                        Utils.setLastEvent(snapshot, lastEvent);
-                    }
-
-                    LoggerFactory.getLogger(getClass()).info("  --> Computed: {}", snapshot);
-                })
-                .flatMap(it -> returnOrRedirect(
-                        redirect,
-                        events,
-                        it,
-                        () -> fromPublisher(it.getDeprecatedByObservable()).flatMap(deprecatorToSnapshot)));
+                aggregate,
+                lastUsableSnapshot,
+                events,
+                () -> getSnapshotAndEventsSince(aggregate, version, false),
+                redirect,
+                (target, marker) -> fromPublisher(marker.getConverseObservable())
+                        .flatMap(converse -> fromPublisher(computeSnapshot(target, converse.getPosition()))));
     }
 
     @Override

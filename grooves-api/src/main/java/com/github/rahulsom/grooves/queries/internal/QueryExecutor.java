@@ -1,8 +1,6 @@
 package com.github.rahulsom.grooves.queries.internal;
 
 import static com.github.rahulsom.grooves.api.EventApplyOutcome.RETURN;
-import static com.github.rahulsom.grooves.queries.internal.Utils.ids;
-import static com.github.rahulsom.grooves.queries.internal.Utils.stringify;
 import static io.reactivex.rxjava3.core.Flowable.fromIterable;
 import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
 import static io.reactivex.rxjava3.core.Flowable.just;
@@ -10,17 +8,12 @@ import static io.reactivex.rxjava3.core.Flowable.just;
 import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.api.GroovesException;
 import com.github.rahulsom.grooves.api.events.BaseEvent;
-import com.github.rahulsom.grooves.api.events.DeprecatedBy;
 import com.github.rahulsom.grooves.api.events.Deprecates;
 import com.github.rahulsom.grooves.api.events.RevertEvent;
 import com.github.rahulsom.grooves.api.snapshots.internal.BaseSnapshot;
+import com.github.rahulsom.grooves.impl.RevertReplay;
 import io.reactivex.rxjava3.core.Flowable;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.reactivestreams.Publisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,55 +45,18 @@ public class QueryExecutor<
     @SuppressWarnings("WeakerAccess")
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
-    /**
-     * Produces a list of elements from a given list appending a new element to it.
-     *
-     * @param list    the list to append to
-     * @param element the new element to append
-     * @param <T>     the type of elements in the list
-     * @return the new list
-     */
-    private static <T> List<T> plus(List<T> list, T element) {
-        List<T> retval = new ArrayList<>(list);
-        retval.add(element);
-        return retval;
-    }
-
-    /**
-     * Applies all revert events from a list and returns the list with only valid forward events.
-     *
-     * @param events The list of events
-     * @return A Flowable of forward only events
-     */
     @Override
     public Flowable<EventT> applyReverts(Flowable<EventT> events) {
-
-        return events.toList().toFlowable().flatMap(eventList -> {
-            log.debug("     Event Ids (includes reverts that won't be applied): {}", ids(eventList));
-            List<EventT> forwardEvents = new ArrayList<>();
-            while (!eventList.isEmpty()) {
-                EventT head = eventList.removeLast();
-                if (head instanceof RevertEvent) {
-                    final EventIdT revertedEventId = (EventIdT) ((RevertEvent) head).getRevertedEventId();
-                    final Optional<EventT> revertedEvent = eventList.stream()
-                            .filter(it -> Objects.equals(it.getId(), revertedEventId))
-                            .findFirst();
-
-                    if (revertedEvent.isPresent()) {
-                        eventList.remove(revertedEvent.get());
-                    } else {
-                        throw new GroovesException(String.format(
-                                "Cannot revert event that does not exist in unapplied list - %s", revertedEventId));
-                    }
-
-                } else {
-                    forwardEvents.addFirst(head);
-                }
+        return events.toList().flatMapPublisher(history -> {
+            var forward = RevertReplay.forwardEvents(
+                    history,
+                    RevertEvent.class::isInstance,
+                    revert -> CoreQueryAdapter.findRevertedEvent(revert, history),
+                    BaseEvent::getId);
+            if (forward.isEmpty()) {
+                throw new GroovesException("Cannot revert event that does not exist in unapplied list");
             }
-
-            assert forwardEvents.stream().noneMatch(RevertEvent.class::isInstance);
-
-            return fromIterable(forwardEvents);
+            return fromIterable(forward.get());
         });
     }
 
@@ -111,132 +67,20 @@ public class QueryExecutor<
             Flowable<EventT> events,
             List<Deprecates<AggregateT, EventIdT, EventT>> deprecatesList,
             AggregateT aggregate) {
-
-        final AtomicBoolean stopApplyingEvents = new AtomicBoolean(false);
-
-        // s -> snapshotObservable
-        return events.reduce(
-                        just(initialSnapshot),
-                        (s, event) -> s.flatMap(snapshot -> {
-                            if (!query.shouldEventsBeApplied(snapshot) || stopApplyingEvents.get()) {
-                                return just(snapshot);
-                            } else {
-                                log.debug("     -> Applying Event: {}", event);
-
-                                if (event instanceof Deprecates) {
-                                    Deprecates<AggregateT, EventIdT, EventT> deprecatesEvent =
-                                            (Deprecates<AggregateT, EventIdT, EventT>) event;
-                                    return applyDeprecates(deprecatesEvent, query, events, deprecatesList, aggregate);
-                                } else if (event instanceof DeprecatedBy) {
-                                    DeprecatedBy<AggregateT, EventIdT, EventT> deprecatedByEvent =
-                                            (DeprecatedBy<AggregateT, EventIdT, EventT>) event;
-                                    return applyDeprecatedBy(deprecatedByEvent, snapshot);
-                                } else {
-                                    String methodName =
-                                            "apply" + event.getClass().getSimpleName();
-                                    return callMethod((QueryT) query, methodName, snapshot, event)
-                                            .flatMap(retval ->
-                                                    handleMethodResponse(stopApplyingEvents, snapshot, retval));
-                                }
-                            }
-                        }))
-                .toFlowable()
-                .flatMap(it -> it);
+        return events.toList()
+                .flatMapPublisher(history -> CoreQueryAdapter.replay(
+                                query,
+                                this,
+                                aggregate,
+                                initialSnapshot,
+                                history,
+                                () -> just(new Pair<>(initialSnapshot, history)))
+                        .map(Pair::first));
     }
 
-    /**
-     * Decides how to proceed after inspecting the response of a method that returns an
-     * EventApplyOutcome.
-     *
-     * @param stopApplyingEvents Whether a previous decision has been made to stop applying new
-     *                           events
-     * @param snapshot           The snapshot on which events are being added
-     * @param retval             The outcome of calling the method
-     * @return The snapshot after deciding what to do with the EventApplyOutcome
-     */
-    private Flowable<? extends SnapshotT> handleMethodResponse(
-            AtomicBoolean stopApplyingEvents, SnapshotT snapshot, EventApplyOutcome retval) {
-        return switch (retval) {
-            case RETURN -> {
-                stopApplyingEvents.set(true);
-                yield just(snapshot);
-            }
-            case CONTINUE -> just(snapshot);
-        };
-    }
-
-    /**
-     * Applies a DeprecatedBy event to a snapshot.
-     *
-     * @param event    The DeprecatedBy event
-     * @param snapshot The snapshot computed until before this event
-     * @return The snapshot after applying the DeprecatedBy event
-     */
-    @SuppressWarnings("GrMethodMayBeStatic")
-    Flowable<SnapshotT> applyDeprecatedBy(final DeprecatedBy<AggregateT, EventIdT, EventT> event, SnapshotT snapshot) {
-        return fromPublisher(event.getDeprecatorObservable())
-                .reduce(snapshot, (snapshotT, aggregate) -> {
-                    log.info("        -> {} will cause redirect to {}", event, aggregate);
-                    snapshotT.setDeprecatedBy(aggregate);
-                    return snapshotT;
-                })
-                .toFlowable();
-    }
-
-    /**
-     * Applies a Deprecates event to a snapshot.
-     *
-     * @param event            The Deprecates event
-     * @param query            The Query Util instance
-     * @param events           All EventTs that have been gathered so far
-     * @param deprecatesEvents The list of Deprecates events that have been collected so
-     *                         far
-     * @param aggregate        The current aggregate
-     * @return The snapshot after applying the Deprecates event
-     */
-    Flowable<SnapshotT> applyDeprecates(
-            final Deprecates<AggregateT, EventIdT, EventT> event,
-            final BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
-            final Flowable<EventT> events,
-            final List<Deprecates<AggregateT, EventIdT, EventT>> deprecatesEvents,
-            AggregateT aggregate) {
-
-        log.info("        -> {} will cause recomputation", event);
-        final SnapshotT newSnapshot = query.createEmptySnapshot();
-        newSnapshot.setAggregate(aggregate);
-
-        return fromPublisher(event.getConverseObservable())
-                .flatMap(converse -> fromPublisher(event.getDeprecatedObservable())
-                        .flatMap(deprecatedAggregate -> {
-                            log.debug(
-                                    "        -> Deprecated Aggregate is: {}. Converse is: {}",
-                                    deprecatedAggregate,
-                                    converse);
-                            query.addToDeprecates(newSnapshot, deprecatedAggregate);
-
-                            Flowable<EventT> concatenatedEvents = events.concatWith(
-                                            fromPublisher(query.findEventsBefore((EventT) converse)))
-                                    .cache();
-                            return concatenatedEvents
-                                    .filter(it -> !isDeprecatesOrConverse(event, converse, it))
-                                    .toSortedList(Comparator.comparing(EventT::getTimestamp))
-                                    .toFlowable()
-                                    .doOnNext(it -> log.debug("     Reassembled Events: {}", stringify(it)))
-                                    .flatMap(sortedEvents -> applyEvents(
-                                            query,
-                                            newSnapshot,
-                                            applyReverts(fromIterable(sortedEvents)),
-                                            plus(deprecatesEvents, event),
-                                            aggregate));
-                        }));
-    }
-
-    private boolean isDeprecatesOrConverse(
-            Deprecates<AggregateT, EventIdT, EventT> event,
-            DeprecatedBy<AggregateT, EventIdT, EventT> converse,
-            EventT it) {
-        EventIdT id = it.getId();
-        return Objects.equals(id, event.getId()) || Objects.equals(id, converse.getId());
+    Flowable<EventApplyOutcome> applyEvent(
+            BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query, SnapshotT snapshot, EventT event) {
+        return callMethod((QueryT) query, "apply" + event.getClass().getSimpleName(), snapshot, event);
     }
 
     /**

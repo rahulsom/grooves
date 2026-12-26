@@ -29,6 +29,27 @@ public interface ReactiveEventsProvider<AggregateT, VersionOrTimestampT, Snapsho
             List<AggregateT> aggregates, @Nullable VersionOrTimestampT versionOrTimestamp, SnapshotT lastSnapshot);
 
     /**
+     * Supplies additional history for an active inbound merge when its source events are loaded
+     * separately. The returned history should end at the source's merge marker.
+     *
+     * @param merge the active inbound merge event
+     * @return the source history, or an empty optional when it is already in the replay history
+     */
+    default Optional<Flow.Publisher<EventT>> beforeMerge(EventT merge) {
+        return Optional.empty();
+    }
+
+    /**
+     * Orders events after additional source history is loaded for a merge.
+     *
+     * @param events the combined history
+     * @return the combined history in replay order
+     */
+    default List<EventT> orderMergedEvents(List<EventT> events) {
+        return events;
+    }
+
+    /**
      * Checks whether the aggregate has any merge markers through the requested version, including
      * markers that were later reverted. Override this method to supply an indexed existence query that emits exactly one Boolean.
      * If the provider supplies no query, Grooves checks the event history.

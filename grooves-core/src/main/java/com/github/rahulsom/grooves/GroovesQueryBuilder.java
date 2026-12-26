@@ -22,6 +22,9 @@ import com.github.rahulsom.grooves.rx.ReactiveSnapshotProvider;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.Flow;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
@@ -57,12 +60,20 @@ public class GroovesQueryBuilder<AggregateT, VersionOrTimestampT, SnapshotT, Eve
      * @return the configured query
      */
     public GroovesQuery<AggregateT, VersionOrTimestampT, SnapshotT> toQuery() {
-        validate(snapshotProvider, eventsProvider, deprecatedByProvider, revertedEventProvider);
+        validate(
+                snapshotProvider,
+                eventsProvider,
+                deprecatedByProvider,
+                revertedEventProvider,
+                emptySnapshotProvider,
+                eventHandler);
         return createQuery(
                 Objects.requireNonNull(snapshotProvider),
                 Objects.requireNonNull(eventsProvider),
                 Objects.requireNonNull(deprecatedByProvider),
-                Objects.requireNonNull(revertedEventProvider));
+                Objects.requireNonNull(revertedEventProvider),
+                Objects.requireNonNull(emptySnapshotProvider),
+                Objects.requireNonNull(eventHandler));
     }
 
     /**
@@ -80,21 +91,54 @@ public class GroovesQueryBuilder<AggregateT, VersionOrTimestampT, SnapshotT, Eve
             ReactiveEventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, EventT> events,
             ReactiveDeprecatedByProvider<EventT, AggregateT, EventIdT> deprecatedBy,
             ReactiveRevertedEventProvider<EventT> revertedEvents) {
-        validate(snapshots, events, deprecatedBy, revertedEvents);
-        return new ReactiveGroovesQueryImpl<>(snapshots, events, deprecatedBy, revertedEvents, this::createQuery);
+        validate(snapshots, events, deprecatedBy, revertedEvents, emptySnapshotProvider, eventHandler);
+        return new ReactiveGroovesQueryImpl<>(
+                snapshots, events, deprecatedBy, revertedEvents, null, null, this::createReactiveReplay);
+    }
+
+    /**
+     * Creates a reactive query with publisher-based empty snapshot creation and event application.
+     * The empty snapshot and event handler publishers must each emit one value and complete.
+     *
+     * @param snapshots the reactive snapshot lookup
+     * @param events the reactive event history lookup
+     * @param deprecatedBy the reactive merge counterpart lookup
+     * @param revertedEvents the reactive reverted event lookup
+     * @param emptySnapshots the reactive empty snapshot provider
+     * @param applyEvent the reactive event handler
+     * @return the configured reactive query
+     */
+    public ReactiveGroovesQuery<AggregateT, VersionOrTimestampT, SnapshotT> toReactiveQuery(
+            ReactiveSnapshotProvider<AggregateT, VersionOrTimestampT, SnapshotT> snapshots,
+            ReactiveEventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, EventT> events,
+            ReactiveDeprecatedByProvider<EventT, AggregateT, EventIdT> deprecatedBy,
+            ReactiveRevertedEventProvider<EventT> revertedEvents,
+            Function<AggregateT, Flow.Publisher<SnapshotT>> emptySnapshots,
+            BiFunction<EventT, SnapshotT, Flow.Publisher<EventApplyOutcome>> applyEvent) {
+        validate(snapshots, events, deprecatedBy, revertedEvents, emptySnapshots, applyEvent);
+        return new ReactiveGroovesQueryImpl<>(
+                snapshots,
+                events,
+                deprecatedBy,
+                revertedEvents,
+                emptySnapshots,
+                applyEvent,
+                this::createReactiveReplay);
     }
 
     private void validate(
             @Nullable Object snapshots,
             @Nullable Object events,
             @Nullable Object deprecatedBy,
-            @Nullable Object revertedEvents) {
+            @Nullable Object revertedEvents,
+            @Nullable Object emptySnapshots,
+            @Nullable Object applyEvent) {
         ArrayList<String> exceptions = new ArrayList<>();
         checkNotNull(exceptions, snapshots, "snapshotProvider is not set");
-        checkNotNull(exceptions, emptySnapshotProvider, "emptySnapshotProvider is not set");
+        checkNotNull(exceptions, emptySnapshots, "emptySnapshotProvider is not set");
         checkNotNull(exceptions, events, "eventsProvider is not set");
         checkNotNull(exceptions, exceptionHandler, "exceptionHandler is not set");
-        checkNotNull(exceptions, eventHandler, "eventHandler is not set");
+        checkNotNull(exceptions, applyEvent, "eventHandler is not set");
         checkNotNull(exceptions, eventClassifier, "eventClassifier is not set");
         checkNotNull(exceptions, applyMoreEventsPredicate, "applyMoreEventsPredicate is not set");
         checkNotNull(exceptions, deprecator, "deprecator is not set");
@@ -111,20 +155,38 @@ public class GroovesQueryBuilder<AggregateT, VersionOrTimestampT, SnapshotT, Eve
         }
     }
 
+    private GroovesQuery<AggregateT, VersionOrTimestampT, SnapshotT> createReactiveReplay(
+            SnapshotProvider<AggregateT, VersionOrTimestampT, SnapshotT> snapshots,
+            EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, EventT> events,
+            DeprecatedByProvider<EventT, AggregateT, EventIdT> deprecatedBy,
+            RevertedEventProvider<EventT> revertedEvents,
+            @Nullable EmptySnapshotProvider<AggregateT, SnapshotT> emptySnapshots,
+            @Nullable EventHandler<EventT, SnapshotT> applyEvent) {
+        return createQuery(
+                snapshots,
+                events,
+                deprecatedBy,
+                revertedEvents,
+                emptySnapshots != null ? emptySnapshots : Objects.requireNonNull(emptySnapshotProvider),
+                applyEvent != null ? applyEvent : Objects.requireNonNull(eventHandler));
+    }
+
     private GroovesQuery<AggregateT, VersionOrTimestampT, SnapshotT> createQuery(
             SnapshotProvider<AggregateT, VersionOrTimestampT, SnapshotT> snapshots,
             EventsProvider<AggregateT, VersionOrTimestampT, SnapshotT, EventT> events,
             DeprecatedByProvider<EventT, AggregateT, EventIdT> deprecatedBy,
-            RevertedEventProvider<EventT> revertedEvents) {
+            RevertedEventProvider<EventT> revertedEvents,
+            EmptySnapshotProvider<AggregateT, SnapshotT> emptySnapshots,
+            EventHandler<EventT, SnapshotT> applyEvent) {
         return new GroovesQueryImpl<>(
                 snapshots,
-                Objects.requireNonNull(emptySnapshotProvider),
+                emptySnapshots,
                 events,
                 Objects.requireNonNull(applyMoreEventsPredicate),
                 Objects.requireNonNull(eventClassifier),
                 Objects.requireNonNull(deprecator),
                 Objects.requireNonNull(exceptionHandler),
-                Objects.requireNonNull(eventHandler),
+                applyEvent,
                 Objects.requireNonNull(eventVersionProvider),
                 Objects.requireNonNull(snapshotVersionSetter),
                 deprecatedBy,

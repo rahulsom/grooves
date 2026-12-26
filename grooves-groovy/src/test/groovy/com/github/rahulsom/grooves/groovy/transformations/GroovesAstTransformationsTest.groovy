@@ -5,8 +5,13 @@ import org.codehaus.groovy.control.messages.SyntaxErrorMessage
 import org.junit.jupiter.api.Test
 import org.reactivestreams.Publisher
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+
 import static org.junit.jupiter.api.Assertions.*
 import static io.reactivex.rxjava3.core.Flowable.fromPublisher
+import static io.reactivex.rxjava3.core.Flowable.never
 
 class GroovesAstTransformationsTest {
 
@@ -16,6 +21,30 @@ class GroovesAstTransformationsTest {
 
         assertInstanceOf(Publisher, retval)
         fromPublisher(retval as Publisher).blockingFirst()
+    }
+
+    @Test
+    void 'cancels a pending event handler publisher'() {
+        def subscribed = new CountDownLatch(1)
+        def cancelled = new CountDownLatch(1)
+        def handlerThread = new AtomicReference<Thread>()
+        def outcome = never()
+                .doOnSubscribe {
+                    handlerThread.set(Thread.currentThread())
+                    subscribed.countDown()
+                }
+                .doOnCancel { cancelled.countDown() }
+        def shell = new GroovyShell(new Binding(depositOutcome: outcome))
+        def snapshot = fromPublisher(shell.evaluate(compose('/ValidES.groovy')) as Publisher).test()
+
+        try {
+            assertTrue(subscribed.await(5, TimeUnit.SECONDS))
+            assertTrue(handlerThread.get().isVirtual())
+        } finally {
+            snapshot.cancel()
+        }
+        assertTrue(cancelled.await(5, TimeUnit.SECONDS))
+        snapshot.assertNoValues().assertNoErrors().assertNotComplete()
     }
 
     @Test
