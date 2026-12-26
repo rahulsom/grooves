@@ -30,7 +30,7 @@ dependencies {
     implementation(libs.jooq.core)
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlin.stdlib.jdk8)
-    implementation(libs.rxjava2)
+    implementation(libs.rxjava3)
     implementation(libs.slf4j.api)
     implementation(libs.sunjaxb.impl)
     implementation(project(":grooves-api"))

@@ -1,6 +1,6 @@
 package grooves.example.javaee;
 
-import static rx.RxReactiveStreams.toObservable;
+import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
 
 import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import com.github.rahulsom.grooves.test.EventsDsl;
@@ -269,7 +269,7 @@ public class BootStrap {
 
         database.addEvent(e1);
         database.addEvent(e2);
-        return toObservable(e2.getConverseObservable()).toBlocking().single();
+        return fromPublisher(e2.getConverseObservable()).blockingSingle();
     }
 
     private Date date(String yyyyMMdd) {
@@ -292,9 +292,8 @@ public class BootStrap {
         };
 
         Supplier<Long> positionSupplier = () -> database.events()
-                        .filter(x -> toObservable(x.getAggregateObservable())
-                                .toBlocking()
-                                .single()
+                        .filter(x -> fromPublisher(x.getAggregateObservable())
+                                .blockingSingle()
                                 .equals(patient))
                         .count()
                 + 1;

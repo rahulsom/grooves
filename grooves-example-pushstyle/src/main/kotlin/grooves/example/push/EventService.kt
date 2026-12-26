@@ -4,10 +4,10 @@ import com.github.rahulsom.grooves.api.EventApplyOutcome.CONTINUE
 import com.github.rahulsom.grooves.queries.Grooves
 import com.google.common.eventbus.Subscribe
 import com.google.inject.Inject
-import io.reactivex.Flowable.empty
-import io.reactivex.Flowable.just
-import io.reactivex.Maybe
-import io.reactivex.schedulers.Schedulers
+import io.reactivex.rxjava3.core.Flowable.empty
+import io.reactivex.rxjava3.core.Flowable.just
+import io.reactivex.rxjava3.core.Maybe
+import io.reactivex.rxjava3.schedulers.Schedulers
 import org.jooq.DSLContext
 import org.slf4j.LoggerFactory
 

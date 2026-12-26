@@ -17,7 +17,7 @@ dependencies {
     compileOnly(libs.jetbrains.annotations)
     compileOnly(libs.lombok)
 
-    api(libs.rxjava2)
+    api(libs.rxjava3)
     implementation(libs.slf4j.api)
 }
 

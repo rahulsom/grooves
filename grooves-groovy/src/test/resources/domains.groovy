@@ -5,10 +5,8 @@ import com.github.rahulsom.grooves.groovy.transformations.Aggregate
 import com.github.rahulsom.grooves.groovy.transformations.Event
 import groovy.transform.CompileStatic
 import org.reactivestreams.Publisher
-import rx.Observable
 
-import static rx.Observable.*
-import static rx.RxReactiveStreams.toPublisher
+import static io.reactivex.rxjava3.core.Flowable.*
 
 @CompileStatic @Aggregate class Account {
     Long id
@@ -22,7 +20,7 @@ import static rx.RxReactiveStreams.toPublisher
     Date timestamp
 
     Publisher<Account> getAggregateObservable() {
-        toPublisher(aggregate ? just(aggregate) : empty()) as Publisher<Account>
+        aggregate ? just(aggregate) : empty()
     }
 }
 
@@ -39,15 +37,15 @@ import static rx.RxReactiveStreams.toPublisher
 
     @Override
     Publisher<Account> getAggregateObservable() {
-        toPublisher(aggregate ? just(aggregate) : empty()) as Publisher<Account>
+        aggregate ? just(aggregate) : empty()
     }
 
     @Override Publisher<Account> getDeprecatedByObservable() {
-        toPublisher((deprecatedBy ? just(deprecatedBy) : empty()) as Observable<Account>)
+        deprecatedBy ? just(deprecatedBy) : empty()
     }
 
     @Override
     Publisher<Account> getDeprecatesObservable() {
-        toPublisher(from(deprecates.toList()))
+        fromIterable(deprecates.toList())
     }
 }

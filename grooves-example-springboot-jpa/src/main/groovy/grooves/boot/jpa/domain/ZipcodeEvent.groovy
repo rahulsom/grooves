@@ -18,8 +18,8 @@ import jakarta.persistence.InheritanceType
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Transient
 
-import static io.reactivex.Flowable.empty
-import static io.reactivex.Flowable.just
+import static io.reactivex.rxjava3.core.Flowable.empty
+import static io.reactivex.rxjava3.core.Flowable.just
 
 @Entity
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)

@@ -1,8 +1,7 @@
 package domains;
 
-import static rx.Observable.empty;
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.empty;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.events.RevertEvent;
@@ -62,6 +61,6 @@ public abstract class Transaction implements BaseEvent<Account, Long, Transactio
     }
 
     public Publisher<Account> getAggregateObservable() {
-        return toPublisher(aggregate != null ? just(aggregate) : empty());
+        return aggregate != null ? just(aggregate) : empty();
     }
 }

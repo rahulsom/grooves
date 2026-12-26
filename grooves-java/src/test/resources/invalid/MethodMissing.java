@@ -1,9 +1,8 @@
 package invalid;
 
 import static com.github.rahulsom.grooves.api.EventApplyOutcome.CONTINUE;
-import static rx.Observable.empty;
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.empty;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.java.Query;
@@ -27,13 +26,13 @@ class MethodMissing implements QuerySupport<Account, Long, Transaction, String, 
     @NotNull
     @Override
     public Publisher<Balance> getSnapshot(long maxPosition, @NotNull Account aggregate) {
-        return toPublisher(empty());
+        return empty();
     }
 
     @NotNull
     @Override
     public Publisher<Balance> getSnapshot(@NotNull Date maxTimestamp, @NotNull Account aggregate) {
-        return toPublisher(empty());
+        return empty();
     }
 
     @NotNull
@@ -64,11 +63,11 @@ class MethodMissing implements QuerySupport<Account, Long, Transaction, String, 
     @Override
     public Publisher<EventApplyOutcome> onException(
             @NotNull Exception e, @NotNull Balance snapshot, @NotNull Transaction event) {
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
     }
 
     @NotNull
     public Publisher<EventApplyOutcome> applyCashWithdrawal(CashWithdrawal event, Balance snapshot) {
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
     }
 }

@@ -1,9 +1,8 @@
 package invalid;
 
 import static com.github.rahulsom.grooves.api.EventApplyOutcome.CONTINUE;
-import static rx.Observable.empty;
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.empty;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.java.Query;
@@ -13,6 +12,7 @@ import domains.Balance;
 import domains.CashDeposit;
 import domains.CashWithdrawal;
 import domains.Transaction;
+import io.reactivex.rxjava3.core.Observable;
 import java.util.Date;
 import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
@@ -28,26 +28,26 @@ class IncorrectReturnType implements QuerySupport<Account, Long, Transaction, St
     @NotNull
     @Override
     public Publisher<Balance> getSnapshot(long maxPosition, @NotNull Account aggregate) {
-        return toPublisher(empty());
+        return empty();
     }
 
     @NotNull
     @Override
     public Publisher<Balance> getSnapshot(Date maxTimestamp, @NotNull Account aggregate) {
-        return toPublisher(empty());
+        return empty();
     }
 
     @NotNull
     @Override
     public Publisher<Transaction> getUncomputedEvents(@NotNull Account aggregate, Balance lastSnapshot, long version) {
-        return empty();
+        return Observable.empty();
     }
 
     @NotNull
     @Override
     public Publisher<Transaction> getUncomputedEvents(
             @NotNull Account aggregate, Balance lastSnapshot, @NotNull Date snapshotTime) {
-        return empty();
+        return Observable.empty();
     }
 
     @NotNull
@@ -64,11 +64,11 @@ class IncorrectReturnType implements QuerySupport<Account, Long, Transaction, St
     @Override
     public Publisher<EventApplyOutcome> onException(
             @NotNull Exception e, @NotNull Balance snapshot, @NotNull Transaction event) {
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
     }
 
     public Publisher<EventApplyOutcome> applyCashDeposit(CashDeposit event, Balance snapshot) {
-        return toPublisher(just(CONTINUE));
+        return just(CONTINUE);
     }
 
     public EventApplyOutcome applyCashWithdrawal(CashWithdrawal event, Balance snapshot) {

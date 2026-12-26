@@ -1,9 +1,8 @@
 package grooves.example.javaee.domain;
 
-import static rx.Observable.empty;
-import static rx.Observable.from;
-import static rx.Observable.just;
-import static rx.RxReactiveStreams.toPublisher;
+import static io.reactivex.rxjava3.core.Flowable.empty;
+import static io.reactivex.rxjava3.core.Flowable.fromIterable;
+import static io.reactivex.rxjava3.core.Flowable.just;
 
 import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import java.io.Serializable;
@@ -50,19 +49,19 @@ public class PatientHealth implements Snapshot<Patient, Long, Long, PatientEvent
     @Override
     @XmlTransient
     public Publisher<Patient> getAggregateObservable() {
-        return toPublisher(aggregate != null ? just(aggregate) : empty());
+        return aggregate != null ? just(aggregate) : empty();
     }
 
     @Override
     @XmlTransient
     public Publisher<Patient> getDeprecatedByObservable() {
-        return toPublisher(deprecatedBy != null ? just(deprecatedBy) : empty());
+        return deprecatedBy != null ? just(deprecatedBy) : empty();
     }
 
     @Override
     @XmlTransient
     public Publisher<Patient> getDeprecatesObservable() {
-        return toPublisher(from(deprecates));
+        return fromIterable(deprecates);
     }
 
     @Override

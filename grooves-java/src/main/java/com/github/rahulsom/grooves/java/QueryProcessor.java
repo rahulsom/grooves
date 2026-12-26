@@ -39,7 +39,7 @@ public class QueryProcessor extends AbstractProcessor {
     static final String AGGREGATE_ANNOTATION = "com.github.rahulsom.grooves.java.Aggregate";
 
     private static final String ERROR_MESSAGE = "Method not implemented";
-    private static final String OBSERVABLE_TYPE = "rx.Observable";
+    private static final String PUBLISHER_TYPE = "org.reactivestreams.Publisher";
     private static final String EVENT_APPLY_OUTCOME_TYPE = "com.github.rahulsom.grooves.api.EventApplyOutcome";
 
     @Override
@@ -87,7 +87,7 @@ public class QueryProcessor extends AbstractProcessor {
                 .anyMatch(it -> it.toString().equals(expectedMethod));
         if (!found) {
             String msg = String.format(
-                    "%s%n  %s<%s> %s", ERROR_MESSAGE, OBSERVABLE_TYPE, EVENT_APPLY_OUTCOME_TYPE, expectedMethod);
+                    "%s%n  %s<%s> %s", ERROR_MESSAGE, PUBLISHER_TYPE, EVENT_APPLY_OUTCOME_TYPE, expectedMethod);
             Messager messager = processingEnv.getMessager();
             messager.printMessage(ERROR, msg, queryType, annotationMirror);
         }

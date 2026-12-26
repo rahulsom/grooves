@@ -6,9 +6,8 @@ import org.jetbrains.annotations.NotNull
 import org.reactivestreams.Publisher
 
 import static com.github.rahulsom.grooves.api.EventApplyOutcome.CONTINUE
-import static rx.Observable.empty
-import static rx.Observable.just
-import static rx.RxReactiveStreams.toPublisher
+import static io.reactivex.rxjava3.core.Flowable.empty
+import static io.reactivex.rxjava3.core.Flowable.just
 
 @CompileStatic @Query(aggregate = Account, snapshot = Balance)
 class ValidESQuery implements QuerySupport<Account, Long, Transaction, String, Balance> {
@@ -16,16 +15,16 @@ class ValidESQuery implements QuerySupport<Account, Long, Transaction, String, B
         new Balance()
     }
     @NotNull @Override Publisher<Balance> getSnapshot(long maxPosition, @NotNull Account aggregate) {
-        toPublisher(empty())
+        empty()
     }
     @NotNull @Override Publisher<Balance> getSnapshot(@NotNull Date maxTimestamp, @NotNull Account aggregate) {
-        toPublisher(empty())
+        empty()
     }
     @NotNull @Override Publisher<Transaction> getUncomputedEvents(@NotNull Account aggregate, @NotNull Balance lastSnapshot, long version) {
-        toPublisher(empty())
+        empty()
     }
     @NotNull @Override Publisher<Transaction> getUncomputedEvents(@NotNull Account aggregate, @NotNull Balance lastSnapshot, @NotNull Date snapshotTime) {
-        toPublisher(empty())
+        empty()
     }
     @NotNull @Override boolean shouldEventsBeApplied(@NotNull Balance snapshot) {
         true
@@ -33,14 +32,14 @@ class ValidESQuery implements QuerySupport<Account, Long, Transaction, String, B
     @NotNull @Override void addToDeprecates(@NotNull Balance snapshot, @NotNull Account deprecatedAggregate) {}
 
     @NotNull @Override Publisher<EventApplyOutcome> onException(@NotNull Exception e, @NotNull Balance snapshot, @NotNull Transaction event) {
-        toPublisher(just(CONTINUE))
+        just(CONTINUE)
     }
 
     @NotNull Publisher<EventApplyOutcome> applyCashDeposit(CashDeposit event, Balance snapshot) {
-        toPublisher(just(CONTINUE))
+        just(CONTINUE)
     }
     @NotNull Publisher<EventApplyOutcome> applyCashWithdrawal(CashWithdrawal event, Balance snapshot) {
-        toPublisher(just(CONTINUE))
+        just(CONTINUE)
     }
 }
 

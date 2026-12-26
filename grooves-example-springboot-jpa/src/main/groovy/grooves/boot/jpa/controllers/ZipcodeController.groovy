@@ -5,7 +5,7 @@ import grooves.boot.jpa.domain.ZipcodePatients
 import grooves.boot.jpa.queries.ZipcodePatientsQuery
 import grooves.boot.jpa.repositories.ZipcodeRepository
 import groovy.util.logging.Slf4j
-import io.reactivex.Flowable
+import io.reactivex.rxjava3.core.Flowable
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.ResponseEntity

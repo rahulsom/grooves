@@ -1,18 +1,17 @@
 package grooves.example.push
 
-import io.reactivex.Scheduler
-import io.reactivex.disposables.CompositeDisposable
-import io.reactivex.disposables.Disposable
-import io.reactivex.disposables.Disposables
-import io.reactivex.internal.schedulers.NewThreadWorker
-import io.reactivex.internal.schedulers.RxThreadFactory
+import io.reactivex.rxjava3.core.Scheduler
+import io.reactivex.rxjava3.disposables.CompositeDisposable
+import io.reactivex.rxjava3.disposables.Disposable
+import io.reactivex.rxjava3.internal.schedulers.NewThreadWorker
+import io.reactivex.rxjava3.internal.schedulers.RxThreadFactory
 import java.util.concurrent.TimeUnit
 
 /**
  * This and [ContextManager] are based on
  * [http://akarnokd.blogspot.com/2015/05/schedulers-part-1.html](http://akarnokd.blogspot.com/2015/05/schedulers-part-1.html).
  *
- * This allows to create an execution context for the RxJava2 to simulate [ThreadLocal] in a way
+ * This allows to create an execution context for RxJava 3 to simulate [ThreadLocal] in a way
  * that works for RxJava even though RxJava manages threads differently.
  */
 object ContextAwareScheduler : Scheduler() {
@@ -31,7 +30,7 @@ object ContextAwareScheduler : Scheduler() {
             unit: TimeUnit,
         ): Disposable {
             if (isDisposed) {
-                return Disposables.disposed()
+                return Disposable.disposed()
             }
 
             val context = ContextManager.get()

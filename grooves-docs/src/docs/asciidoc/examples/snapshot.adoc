@@ -41,6 +41,6 @@ include::{sourcedir}/grooves-example-springboot-kotlin/src/main/kotlin/grooves/b
   It is empty when the aggregate is not deprecated.
 <6> The `deprecatesObservable` points to the aggregates deprecated by snapshot's aggregate.
 
-The reason for `aggregateObservable`, `deprecatedByObservable` and `deprecatesObservable` being `rx.Observable` is to allow asynchronous data access layers to work well.
+The reason for `aggregateObservable`, `deprecatedByObservable` and `deprecatesObservable` returning `org.reactivestreams.Publisher` is to allow asynchronous data access layers to work well.
 
 In our examples, we have one more snapshot - `PatientHealth` which lists codes for procedures and the dates they were performed.

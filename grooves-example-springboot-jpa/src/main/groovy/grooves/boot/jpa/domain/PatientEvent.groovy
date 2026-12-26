@@ -13,7 +13,7 @@ import org.reactivestreams.Publisher
 
 import jakarta.persistence.*
 
-import static io.reactivex.Flowable.*
+import static io.reactivex.rxjava3.core.Flowable.*
 
 /**
  * Domain Model for Patient Event

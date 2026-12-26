@@ -11,7 +11,7 @@ import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
 
-import static io.reactivex.Flowable.*
+import static io.reactivex.rxjava3.core.Flowable.*
 
 /**
  * Represents a join between Zipcode and Patient

@@ -2,7 +2,7 @@ package grooves.example.push
 
 import com.github.rahulsom.grooves.api.events.BaseEvent
 import com.github.rahulsom.grooves.api.events.RevertEvent
-import io.reactivex.Flowable
+import io.reactivex.rxjava3.core.Flowable
 import org.reactivestreams.Publisher
 import java.util.Date
 

@@ -14,8 +14,6 @@ dependencies {
     implementation(libs.groovy)
 
     testImplementation(libs.junit.api)
-    testImplementation(libs.rxjava.core)
-    testImplementation(libs.rxjava.reactivestreams)
 
     testRuntimeOnly(libs.jetbrains.annotations)
     testRuntimeOnly(libs.junit.engine)

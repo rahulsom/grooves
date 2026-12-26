@@ -36,7 +36,7 @@ We will be using 4 different kinds of projects.
   In the case of Java code, we'll be skipping getters and setters to keep examples concise.
   For the code to actually work, those would be required.
 * Groovy - A project that uses SpringBoot and JPA for persistence.
-  It's written using Groovy. This uses RxJava2 as the Reactive Streams Framework.
+  It's written using Groovy. This uses RxJava 3 as the Reactive Streams Framework.
 * Kotlin - This is a SpringBoot Reactive Web project that uses RxMongo for persistence.
   This example uses Spring Reactor as the Reactive Streams Framework.
 

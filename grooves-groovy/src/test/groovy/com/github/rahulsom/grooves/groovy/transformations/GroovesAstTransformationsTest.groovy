@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 import org.reactivestreams.Publisher
 
 import static org.junit.jupiter.api.Assertions.*
-import static rx.RxReactiveStreams.toObservable
+import static io.reactivex.rxjava3.core.Flowable.fromPublisher
 
 class GroovesAstTransformationsTest {
 
@@ -15,7 +15,7 @@ class GroovesAstTransformationsTest {
         def retval = new GroovyShell().evaluate(compose('/ValidES.groovy'))
 
         assertInstanceOf(Publisher, retval)
-        toObservable(retval as Publisher).toBlocking().first()
+        fromPublisher(retval as Publisher).blockingFirst()
     }
 
     @Test
