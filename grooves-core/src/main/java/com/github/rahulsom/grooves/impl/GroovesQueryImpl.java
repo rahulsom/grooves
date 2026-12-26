@@ -309,7 +309,9 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
             var mostRecentRevert = revertEvents.removeLast();
             var revertedEvent = revertedEventProvider.invoke(mostRecentRevert);
 
-            assert revertedEvent != null;
+            if (revertedEvent == null) {
+                return true;
+            }
 
             if (revertEvents.remove(revertedEvent)) {
                 canceled.add(revertedEvent);
