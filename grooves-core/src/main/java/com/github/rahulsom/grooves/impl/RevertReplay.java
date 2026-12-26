@@ -20,25 +20,28 @@ public final class RevertReplay {
      * @param isRevert classifies a revert event
      * @param target resolves a revert's target
      * @param eventId extracts an identifier used to match the target across history loads
-     * @param <E> the event type
-     * @param <I> the event identifier type
+     * @param <EventT> the event type
+     * @param <EventIdT> the event identifier type
      * @return the forward events, or an empty optional if a target is outside the available history
      */
-    public static <E, I> Optional<List<E>> forwardEvents(
-            List<E> history, Predicate<E> isRevert, Function<E, @Nullable E> target, Function<E, @Nullable I> eventId) {
-        var reverts = new ArrayList<E>();
-        List<E> forward = new ArrayList<>();
+    public static <EventT, EventIdT> Optional<List<EventT>> forwardEvents(
+            List<EventT> history,
+            Predicate<EventT> isRevert,
+            Function<EventT, @Nullable EventT> target,
+            Function<EventT, @Nullable EventIdT> eventId) {
+        var reverts = new ArrayList<EventT>();
+        List<EventT> forward = new ArrayList<>();
         for (var event : history) {
             (isRevert.test(event) ? reverts : forward).add(event);
         }
-        var canceled = new HashSet<I>();
+        var canceled = new HashSet<EventIdT>();
         while (!reverts.isEmpty()) {
             var reverted = target.apply(reverts.removeLast());
             if (reverted == null) {
                 return Optional.empty();
             }
             var id = eventId.apply(reverted);
-            Predicate<E> matchesTarget =
+            Predicate<EventT> matchesTarget =
                     candidate -> id == null ? candidate == reverted : Objects.equals(id, eventId.apply(candidate));
             if (reverts.removeIf(matchesTarget) || forward.removeIf(matchesTarget)) {
                 if (id != null) {
