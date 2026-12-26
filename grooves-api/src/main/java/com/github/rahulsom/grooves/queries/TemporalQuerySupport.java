@@ -18,7 +18,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 import org.slf4j.LoggerFactory;
@@ -52,9 +51,7 @@ public interface TemporalQuerySupport<
      *
      * @return A Publisher that returns at most one snapshot
      */
-    @NotNull
-    default Publisher<SnapshotT> getLastUsableSnapshot(
-            @NotNull final AggregateT aggregate, @NotNull Date maxTimestamp) {
+    default Publisher<SnapshotT> getLastUsableSnapshot(final AggregateT aggregate, Date maxTimestamp) {
         return fromPublisher(getSnapshot(maxTimestamp, aggregate))
                 .defaultIfEmpty(createEmptySnapshot())
                 .doOnNext(it -> {
@@ -75,9 +72,7 @@ public interface TemporalQuerySupport<
      *
      * @return A Tuple containing the snapshot and the events
      */
-    @NotNull
-    default Publisher<Pair<SnapshotT, List<EventT>>> getSnapshotAndEventsSince(
-            @NotNull AggregateT aggregate, @NotNull Date moment) {
+    default Publisher<Pair<SnapshotT, List<EventT>>> getSnapshotAndEventsSince(AggregateT aggregate, Date moment) {
         return getSnapshotAndEventsSince(aggregate, moment, true);
     }
 
@@ -93,9 +88,8 @@ public interface TemporalQuerySupport<
      *
      * @return A Tuple containing the snapshot and the events
      */
-    @NotNull
     default Publisher<Pair<SnapshotT, List<EventT>>> getSnapshotAndEventsSince(
-            @NotNull AggregateT aggregate, @NotNull Date moment, boolean reuseEarlierSnapshot) {
+            AggregateT aggregate, Date moment, boolean reuseEarlierSnapshot) {
         return Utils.getSnapshotsWithReuse(
                 reuseEarlierSnapshot,
                 () -> fromPublisher(getLastUsableSnapshot(aggregate, moment)),
@@ -112,8 +106,7 @@ public interface TemporalQuerySupport<
      *
      * @return A Publisher that returns at most one Snapshot
      */
-    @NotNull
-    default Publisher<SnapshotT> computeSnapshot(@NotNull AggregateT aggregate, @NotNull Date moment) {
+    default Publisher<SnapshotT> computeSnapshot(AggregateT aggregate, Date moment) {
         return computeSnapshot(aggregate, moment, true);
     }
 
@@ -127,9 +120,7 @@ public interface TemporalQuerySupport<
      *
      * @return An Optional SnapshotType. Empty if it cannot be computed.
      */
-    @NotNull
-    default Publisher<SnapshotT> computeSnapshot(
-            @NotNull AggregateT aggregate, @NotNull Date moment, boolean redirect) {
+    default Publisher<SnapshotT> computeSnapshot(AggregateT aggregate, Date moment, boolean redirect) {
         if (LoggerFactory.getLogger(getClass()).isInfoEnabled()) {
             LoggerFactory.getLogger(getClass())
                     .info(
@@ -171,13 +162,8 @@ public interface TemporalQuerySupport<
      *
      * @return An observable of the snapshot
      */
-    @NotNull
     default Publisher<SnapshotT> computeSnapshotAndEvents(
-            @NotNull AggregateT aggregate,
-            @NotNull Date moment,
-            boolean redirect,
-            @NotNull List<EventT> events,
-            @NotNull SnapshotT lastUsableSnapshot) {
+            AggregateT aggregate, Date moment, boolean redirect, List<EventT> events, SnapshotT lastUsableSnapshot) {
         lastUsableSnapshot.setAggregate(aggregate);
 
         Flowable<EventT> forwardOnlyEvents = getForwardOnlyEvents(
@@ -205,15 +191,13 @@ public interface TemporalQuerySupport<
                                 .flatMap(x -> fromPublisher(computeSnapshot(x, moment)))));
     }
 
-    @NotNull
     @Override
     default QueryExecutor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT, ?> getExecutor() {
         return new QueryExecutor<>();
     }
 
-    @NotNull
     @Override
-    default Publisher<EventT> findEventsBefore(@NotNull EventT event) {
+    default Publisher<EventT> findEventsBefore(EventT event) {
         return fromPublisher(event.getAggregateObservable())
                 .flatMap(aggregate -> fromPublisher(getUncomputedEvents(aggregate, null, event.getTimestamp())));
     }
@@ -227,9 +211,7 @@ public interface TemporalQuerySupport<
      * @param snapshotTime The time for which we need a snapshot
      * @return A list of events
      */
-    @NotNull
-    Publisher<EventT> getUncomputedEvents(
-            @NotNull AggregateT aggregate, @Nullable SnapshotT lastSnapshot, @NotNull Date snapshotTime);
+    Publisher<EventT> getUncomputedEvents(AggregateT aggregate, @Nullable SnapshotT lastSnapshot, Date snapshotTime);
 
     /**
      * Gets the last snapshot before given timestamp. Is responsible for discarding attached entity.
@@ -239,6 +221,5 @@ public interface TemporalQuerySupport<
      *
      * @return An observable that returns at most one Snapshot
      */
-    @NotNull
-    Publisher<SnapshotT> getSnapshot(@Nullable Date maxTimestamp, @NotNull AggregateT aggregate);
+    Publisher<SnapshotT> getSnapshot(@Nullable Date maxTimestamp, AggregateT aggregate);
 }

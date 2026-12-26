@@ -5,7 +5,6 @@ import com.github.rahulsom.grooves.api.events.DisjoinEvent;
 import com.github.rahulsom.grooves.api.events.JoinEvent;
 import com.github.rahulsom.grooves.api.snapshots.Join;
 import com.github.rahulsom.grooves.queries.internal.JoinExecutor;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 
 /**
@@ -50,7 +49,6 @@ public interface JoinSupport<
                         JoinEventT,
                         DisjoinEventT> {
 
-    @NotNull
     @Override
     default JoinExecutor<
                     AggregateT,
@@ -66,9 +64,8 @@ public interface JoinSupport<
         return new JoinExecutor<>(getJoinEventClass(), getDisjoinEventClass());
     }
 
-    @NotNull
     @Override
-    default Publisher<EventT> findEventsBefore(@NotNull EventT event) {
+    default Publisher<EventT> findEventsBefore(EventT event) {
         return VersionedJoinSupport.super.findEventsBefore(event);
     }
 }

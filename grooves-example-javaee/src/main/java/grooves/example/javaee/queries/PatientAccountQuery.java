@@ -15,7 +15,6 @@ import grooves.example.javaee.domain.ProcedurePerformed;
 import java.math.BigDecimal;
 import javax.inject.Inject;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 
 // tag::documented[]
@@ -33,7 +32,6 @@ public class PatientAccountQuery implements CustomQuerySupport<PatientAccount> {
     }
 
     // tag::documented[]
-    @NotNull
     @Override
     public PatientAccount createEmptySnapshot() { // <11>
         return new PatientAccount();
@@ -41,7 +39,7 @@ public class PatientAccountQuery implements CustomQuerySupport<PatientAccount> {
     // end::documented[]
 
     @Override
-    public void addToDeprecates(@NotNull PatientAccount snapshot, @NotNull Patient deprecatedAggregate) {
+    public void addToDeprecates(PatientAccount snapshot, Patient deprecatedAggregate) {
         snapshot.getDeprecates().add(deprecatedAggregate);
     }
 

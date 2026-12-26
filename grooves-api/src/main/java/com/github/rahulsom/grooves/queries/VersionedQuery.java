@@ -2,7 +2,6 @@ package com.github.rahulsom.grooves.queries;
 
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.snapshots.VersionedSnapshot;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 
 /**
@@ -28,8 +27,7 @@ public interface VersionedQuery<
      * @param version   The version number, starting at 1
      * @return A Publisher that returns at most one Snapshot
      */
-    @NotNull
-    Publisher<SnapshotT> computeSnapshot(@NotNull AggregateT aggregate, long version);
+    Publisher<SnapshotT> computeSnapshot(AggregateT aggregate, long version);
 
     /**
      * Computes a snapshot for specified version of an aggregate.
@@ -40,6 +38,5 @@ public interface VersionedQuery<
      *                  snapshot. Defaults to true.
      * @return A Publisher that returns at most one Snapshot
      */
-    @NotNull
-    Publisher<SnapshotT> computeSnapshot(@NotNull AggregateT aggregate, long version, boolean redirect);
+    Publisher<SnapshotT> computeSnapshot(AggregateT aggregate, long version, boolean redirect);
 }

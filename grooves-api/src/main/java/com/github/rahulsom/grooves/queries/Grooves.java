@@ -4,7 +4,6 @@ import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.snapshots.TemporalSnapshot;
 import com.github.rahulsom.grooves.api.snapshots.VersionedSnapshot;
 import lombok.NoArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Supports Functional Reactive Programming style querying.
@@ -35,7 +34,6 @@ public class Grooves {
      * @param <SnapshotT>    The type of the Snapshot
      * @return a query builder
      */
-    @NotNull
     public static <
                     AggregateT,
                     EventIdT,
@@ -69,7 +67,6 @@ public class Grooves {
      * @param <SnapshotT>    The type of the Snapshot
      * @return a query builder
      */
-    @NotNull
     public static <
                     AggregateT,
                     EventIdT,

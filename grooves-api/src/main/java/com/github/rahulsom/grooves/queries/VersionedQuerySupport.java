@@ -19,7 +19,6 @@ import io.reactivex.Flowable;
 import io.reactivex.functions.Function;
 import java.util.ArrayList;
 import java.util.List;
-import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 import org.slf4j.LoggerFactory;
@@ -100,7 +99,6 @@ public interface VersionedQuerySupport<
                 this::createEmptySnapshot);
     }
 
-    @NotNull
     default QueryExecutor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT, ?> getExecutor() {
         return new QueryExecutor<>();
     }
@@ -114,9 +112,7 @@ public interface VersionedQuerySupport<
      *
      * @return A Publisher that returns the events
      */
-    @NotNull
-    Publisher<EventT> getUncomputedEvents(
-            @NotNull AggregateT aggregate, @Nullable SnapshotT lastSnapshot, long version);
+    Publisher<EventT> getUncomputedEvents(AggregateT aggregate, @Nullable SnapshotT lastSnapshot, long version);
 
     /**
      * Computes a snapshot for specified version of an aggregate.
@@ -126,8 +122,7 @@ public interface VersionedQuerySupport<
      *
      * @return A Flowable that returns at most one Snapshot
      */
-    @NotNull
-    default Publisher<SnapshotT> computeSnapshot(@NotNull AggregateT aggregate, long version) {
+    default Publisher<SnapshotT> computeSnapshot(AggregateT aggregate, long version) {
         return computeSnapshot(aggregate, version, true);
     }
 
@@ -141,8 +136,7 @@ public interface VersionedQuerySupport<
      *
      * @return A Flowable that returns at most one Snapshot
      */
-    @NotNull
-    default Publisher<SnapshotT> computeSnapshot(@NotNull AggregateT aggregate, long version, boolean redirect) {
+    default Publisher<SnapshotT> computeSnapshot(AggregateT aggregate, long version, boolean redirect) {
 
         LoggerFactory.getLogger(getClass())
                 .info(
@@ -222,9 +216,8 @@ public interface VersionedQuerySupport<
                         () -> fromPublisher(it.getDeprecatedByObservable()).flatMap(deprecatorToSnapshot)));
     }
 
-    @NotNull
     @Override
-    default Publisher<EventT> findEventsBefore(@NotNull EventT event) {
+    default Publisher<EventT> findEventsBefore(EventT event) {
         return fromPublisher(event.getAggregateObservable())
                 .flatMap(aggregate -> fromPublisher(getUncomputedEvents(aggregate, null, event.getPosition())));
     }
@@ -237,6 +230,5 @@ public interface VersionedQuerySupport<
      *
      * @return An observable that returns at most one Snapshot
      */
-    @NotNull
-    Publisher<SnapshotT> getSnapshot(long maxPosition, @NotNull AggregateT aggregate);
+    Publisher<SnapshotT> getSnapshot(long maxPosition, AggregateT aggregate);
 }

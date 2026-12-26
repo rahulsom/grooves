@@ -3,7 +3,6 @@ package com.github.rahulsom.grooves.queries.internal;
 import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.snapshots.internal.BaseSnapshot;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 
 /**
@@ -30,7 +29,6 @@ public interface BaseQuery<
      *
      * @return The empty snapshot
      */
-    @NotNull
     SnapshotT createEmptySnapshot();
 
     /**
@@ -40,7 +38,7 @@ public interface BaseQuery<
      *
      * @return whether more events can be applied
      */
-    boolean shouldEventsBeApplied(@NotNull SnapshotT snapshot);
+    boolean shouldEventsBeApplied(SnapshotT snapshot);
 
     /**
      * Finds all events older than a given event.
@@ -49,8 +47,7 @@ public interface BaseQuery<
      *
      * @return The list of events
      */
-    @NotNull
-    Publisher<EventT> findEventsBefore(@NotNull EventT event);
+    Publisher<EventT> findEventsBefore(EventT event);
 
     /**
      * Adds an aggregate to the list of aggregates that are deprecated by the aggregate of a
@@ -59,7 +56,7 @@ public interface BaseQuery<
      * @param snapshot            The snapshot that points to the winning aggregate
      * @param deprecatedAggregate The aggregate that is deprecated
      */
-    void addToDeprecates(@NotNull SnapshotT snapshot, @NotNull AggregateT deprecatedAggregate);
+    void addToDeprecates(SnapshotT snapshot, AggregateT deprecatedAggregate);
 
     /**
      * Exception handler when applying events.
@@ -70,14 +67,12 @@ public interface BaseQuery<
      *
      * @return The outcome of handling the exception
      */
-    @NotNull
-    Publisher<EventApplyOutcome> onException(@NotNull Exception e, @NotNull SnapshotT snapshot, @NotNull EventT event);
+    Publisher<EventApplyOutcome> onException(Exception e, SnapshotT snapshot, EventT event);
 
     /**
      * Provide an executor to execute the query.
      *
      * @return An executor that applies events.
      */
-    @NotNull
     Executor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> getExecutor();
 }

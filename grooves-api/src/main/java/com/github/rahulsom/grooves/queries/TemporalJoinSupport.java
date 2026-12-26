@@ -5,7 +5,6 @@ import com.github.rahulsom.grooves.api.events.DisjoinEvent;
 import com.github.rahulsom.grooves.api.events.JoinEvent;
 import com.github.rahulsom.grooves.api.snapshots.TemporalJoin;
 import com.github.rahulsom.grooves.queries.internal.JoinExecutor;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Default interface that makes temporal joins easier to write.
@@ -46,7 +45,6 @@ public interface TemporalJoinSupport<
      */
     Class<DisjoinEventT> getDisjoinEventClass();
 
-    @NotNull
     @Override
     default JoinExecutor<
                     AggregateT,

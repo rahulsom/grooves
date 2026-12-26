@@ -7,7 +7,6 @@ import com.github.rahulsom.grooves.api.events.Deprecates;
 import javax.xml.bind.annotation.XmlTransient;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 
 @EqualsAndHashCode(callSuper = true)
@@ -18,14 +17,12 @@ public class PatientDeprecates extends PatientEvent implements Deprecates<Patien
 
     private final Patient deprecated;
 
-    @NotNull
     @Override
     @XmlTransient
     public Publisher<PatientDeprecatedBy> getConverseObservable() {
         return toPublisher(just(converse));
     }
 
-    @NotNull
     @Override
     @XmlTransient
     public Publisher<Patient> getDeprecatedObservable() {

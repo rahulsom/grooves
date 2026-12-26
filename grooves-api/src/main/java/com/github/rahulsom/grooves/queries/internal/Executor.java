@@ -5,7 +5,6 @@ import com.github.rahulsom.grooves.api.events.Deprecates;
 import com.github.rahulsom.grooves.api.snapshots.internal.BaseSnapshot;
 import io.reactivex.Flowable;
 import java.util.List;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Executes a query by controlling how events are applied.
@@ -31,8 +30,7 @@ public interface Executor<
      *
      * @return a list of events after the reverts have been applied
      */
-    @NotNull
-    Flowable<EventT> applyReverts(@NotNull Flowable<EventT> events);
+    Flowable<EventT> applyReverts(Flowable<EventT> events);
 
     /**
      * Applies forward events on a snapshot.
@@ -45,11 +43,10 @@ public interface Executor<
      *
      * @return The Snapshot that has been mutated
      */
-    @NotNull
     Flowable<SnapshotT> applyEvents(
-            @NotNull BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
-            @NotNull SnapshotT initialSnapshot,
-            @NotNull Flowable<EventT> events,
-            @NotNull List<Deprecates<AggregateT, EventIdT, EventT>> deprecatesList,
-            @NotNull AggregateT aggregate);
+            BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
+            SnapshotT initialSnapshot,
+            Flowable<EventT> events,
+            List<Deprecates<AggregateT, EventIdT, EventT>> deprecatesList,
+            AggregateT aggregate);
 }

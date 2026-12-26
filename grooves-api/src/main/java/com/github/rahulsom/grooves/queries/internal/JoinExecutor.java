@@ -11,7 +11,6 @@ import com.github.rahulsom.grooves.api.events.JoinEvent;
 import com.github.rahulsom.grooves.api.snapshots.internal.BaseJoin;
 import io.reactivex.Flowable;
 import java.util.List;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Executes a query as a Join.
@@ -48,19 +47,18 @@ public class JoinExecutor<
      * @param classJoinE the class representing join events
      * @param classDisjoinE the class representing disjoin events
      */
-    public JoinExecutor(@NotNull Class<JoinEventT> classJoinE, @NotNull Class<DisjoinEventT> classDisjoinE) {
+    public JoinExecutor(Class<JoinEventT> classJoinE, Class<DisjoinEventT> classDisjoinE) {
         this.classJoinE = classJoinE;
         this.classDisjoinE = classDisjoinE;
     }
 
-    @NotNull
     @Override
     public Flowable<SnapshotT> applyEvents(
-            @NotNull BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
-            @NotNull SnapshotT initialSnapshot,
-            @NotNull Flowable<EventT> events,
-            @NotNull List<Deprecates<AggregateT, EventIdT, EventT>> deprecatesList,
-            @NotNull AggregateT aggregate) {
+            BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
+            SnapshotT initialSnapshot,
+            Flowable<EventT> events,
+            List<Deprecates<AggregateT, EventIdT, EventT>> deprecatesList,
+            AggregateT aggregate) {
 
         // s -> snapshotObservable
         return events.reduce(

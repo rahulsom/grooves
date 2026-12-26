@@ -6,7 +6,6 @@ import com.github.rahulsom.grooves.api.EventApplyOutcome;
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.snapshots.internal.BaseSnapshot;
 import io.reactivex.Flowable;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * An executor that applies a function.
@@ -30,10 +29,9 @@ public class SimpleExecutor<
                 QueryT extends SimpleQuery<AggregateT, EventIdT, EventT, ApplicableEventT, SnapshotIdT, SnapshotT>>
         extends QueryExecutor<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT, QueryT> {
 
-    @NotNull
     @Override
     protected Flowable<EventApplyOutcome> callMethod(
-            @NotNull QueryT query, @NotNull String methodName, @NotNull SnapshotT snapshot, @NotNull EventT event) {
+            QueryT query, String methodName, SnapshotT snapshot, EventT event) {
         return fromPublisher(query.applyEvent((ApplicableEventT) event, snapshot));
     }
 }

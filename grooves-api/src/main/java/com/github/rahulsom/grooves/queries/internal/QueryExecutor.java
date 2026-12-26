@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.jetbrains.annotations.NotNull;
 import org.reactivestreams.Publisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,9 +72,8 @@ public class QueryExecutor<
      * @param events The list of events
      * @return A Flowable of forward only events
      */
-    @NotNull
     @Override
-    public Flowable<EventT> applyReverts(@NotNull Flowable<EventT> events) {
+    public Flowable<EventT> applyReverts(Flowable<EventT> events) {
 
         return events.toList().toFlowable().flatMap(eventList -> {
             log.debug("     Event Ids (includes reverts that won't be applied): {}", ids(eventList));
@@ -106,14 +104,13 @@ public class QueryExecutor<
         });
     }
 
-    @NotNull
     @Override
     public Flowable<SnapshotT> applyEvents(
-            @NotNull BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
-            @NotNull SnapshotT initialSnapshot,
-            @NotNull Flowable<EventT> events,
-            @NotNull List<Deprecates<AggregateT, EventIdT, EventT>> deprecatesList,
-            @NotNull AggregateT aggregate) {
+            BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
+            SnapshotT initialSnapshot,
+            Flowable<EventT> events,
+            List<Deprecates<AggregateT, EventIdT, EventT>> deprecatesList,
+            AggregateT aggregate) {
 
         final AtomicBoolean stopApplyingEvents = new AtomicBoolean(false);
 
