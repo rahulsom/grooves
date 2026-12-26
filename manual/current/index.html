@@ -542,7 +542,7 @@ For the code to actually work, those would be required.</p>
 </li>
 <li>
 <p>Groovy - A project that uses SpringBoot and JPA for persistence.
-It&#8217;s written using Groovy. This uses RxJava2 as the Reactive Streams Framework.</p>
+It&#8217;s written using Groovy. This uses RxJava 3 as the Reactive Streams Framework.</p>
 </li>
 <li>
 <p>Kotlin - This is a SpringBoot Reactive Web project that uses RxMongo for persistence.
@@ -760,7 +760,7 @@ This is optional, but highly recommended.</td>
 
     <span class="nd">@Override</span>
     <span class="kd">public</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">Patient</span><span class="o">&gt;</span> <span class="nf">getAggregateObservable</span><span class="o">()</span> <span class="o">{</span> <i class="conum" data-value="5"></i><b>(5)</b>
-        <span class="k">return</span> <span class="nf">toPublisher</span><span class="o">(</span><span class="n">aggregate</span> <span class="o">!=</span> <span class="kc">null</span> <span class="o">?</span> <span class="n">just</span><span class="o">(</span><span class="n">aggregate</span><span class="o">)</span> <span class="o">:</span> <span class="n">empty</span><span class="o">());</span>
+        <span class="k">return</span> <span class="n">aggregate</span> <span class="o">!=</span> <span class="kc">null</span> <span class="o">?</span> <span class="n">just</span><span class="o">(</span><span class="n">aggregate</span><span class="o">)</span> <span class="o">:</span> <span class="n">empty</span><span class="o">();</span>
     <span class="o">}</span>
 <span class="o">}</span></code></pre>
 </div>
@@ -1144,15 +1144,15 @@ Even if you do, you cannot process this event.</td>
     <span class="kd">private</span> <span class="nc">BigDecimal</span> <span class="n">moneyMade</span> <span class="o">=</span> <span class="k">new</span> <span class="nc">BigDecimal</span><span class="o">(</span><span class="mi">0</span><span class="o">);</span>
 
     <span class="kd">public</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">Patient</span><span class="o">&gt;</span> <span class="nf">getAggregateObservable</span><span class="o">()</span> <span class="o">{</span> <i class="conum" data-value="4"></i><b>(4)</b>
-        <span class="k">return</span> <span class="nf">toPublisher</span><span class="o">(</span><span class="n">aggregate</span> <span class="o">!=</span> <span class="kc">null</span> <span class="o">?</span> <span class="n">just</span><span class="o">(</span><span class="n">aggregate</span><span class="o">)</span> <span class="o">:</span> <span class="n">empty</span><span class="o">());</span>
+        <span class="k">return</span> <span class="n">aggregate</span> <span class="o">!=</span> <span class="kc">null</span> <span class="o">?</span> <span class="n">just</span><span class="o">(</span><span class="n">aggregate</span><span class="o">)</span> <span class="o">:</span> <span class="n">empty</span><span class="o">();</span>
     <span class="o">}</span>
 
     <span class="kd">public</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">Patient</span><span class="o">&gt;</span> <span class="nf">getDeprecatedByObservable</span><span class="o">()</span> <span class="o">{</span> <i class="conum" data-value="5"></i><b>(5)</b>
-        <span class="k">return</span> <span class="nf">toPublisher</span><span class="o">(</span><span class="n">deprecatedBy</span> <span class="o">!=</span> <span class="kc">null</span> <span class="o">?</span> <span class="n">just</span><span class="o">(</span><span class="n">deprecatedBy</span><span class="o">)</span> <span class="o">:</span> <span class="n">empty</span><span class="o">());</span>
+        <span class="k">return</span> <span class="n">deprecatedBy</span> <span class="o">!=</span> <span class="kc">null</span> <span class="o">?</span> <span class="n">just</span><span class="o">(</span><span class="n">deprecatedBy</span><span class="o">)</span> <span class="o">:</span> <span class="n">empty</span><span class="o">();</span>
     <span class="o">}</span>
 
     <span class="kd">public</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">Patient</span><span class="o">&gt;</span> <span class="nf">getDeprecatesObservable</span><span class="o">()</span> <span class="o">{</span> <i class="conum" data-value="6"></i><b>(6)</b>
-        <span class="k">return</span> <span class="nf">toPublisher</span><span class="o">(</span><span class="n">from</span><span class="o">(</span><span class="n">deprecates</span><span class="o">));</span>
+        <span class="k">return</span> <span class="nf">fromIterable</span><span class="o">(</span><span class="n">deprecates</span><span class="o">);</span>
     <span class="o">}</span>
 <span class="o">}</span></code></pre>
 </div>
@@ -1340,7 +1340,7 @@ It is empty when the aggregate is not deprecated.</td>
 </table>
 </div>
 <div class="paragraph">
-<p>The reason for <code>aggregateObservable</code>, <code>deprecatedByObservable</code> and <code>deprecatesObservable</code> being <code>rx.Observable</code> is to allow asynchronous data access layers to work well.</p>
+<p>The reason for <code>aggregateObservable</code>, <code>deprecatedByObservable</code> and <code>deprecatesObservable</code> returning <code>org.reactivestreams.Publisher</code> is to allow asynchronous data access layers to work well.</p>
 </div>
 <div class="paragraph">
 <p>In our examples, we have one more snapshot - <code>PatientHealth</code> which lists codes for procedures and the dates they were performed.</p>
@@ -1398,7 +1398,7 @@ It is empty when the aggregate is not deprecated.</td>
         <span class="k">if</span> <span class="o">(</span><span class="n">snapshot</span><span class="o">.</span><span class="na">getAggregate</span><span class="o">()</span> <span class="o">==</span> <span class="n">event</span><span class="o">.</span><span class="na">getAggregate</span><span class="o">())</span> <span class="o">{</span>
             <span class="n">snapshot</span><span class="o">.</span><span class="na">setName</span><span class="o">(</span><span class="n">event</span><span class="o">.</span><span class="na">getName</span><span class="o">());</span>
         <span class="o">}</span>
-        <span class="k">return</span> <span class="nf">toPublisher</span><span class="o">(</span><span class="n">just</span><span class="o">(</span><span class="no">CONTINUE</span><span class="o">));</span> <i class="conum" data-value="13"></i><b>(13)</b>
+        <span class="k">return</span> <span class="nf">just</span><span class="o">(</span><span class="no">CONTINUE</span><span class="o">);</span> <i class="conum" data-value="13"></i><b>(13)</b>
     <span class="o">}</span>
 
     <span class="kd">public</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">EventApplyOutcome</span><span class="o">&gt;</span> <span class="nf">applyProcedurePerformed</span><span class="o">(</span><span class="nc">ProcedurePerformed</span> <span class="n">event</span><span class="o">,</span> <span class="nc">PatientAccount</span> <span class="n">snapshot</span><span class="o">)</span> <span class="o">{</span>
@@ -1407,7 +1407,7 @@ It is empty when the aggregate is not deprecated.</td>
 
         <span class="n">snapshot</span><span class="o">.</span><span class="na">setBalance</span><span class="o">(</span><span class="nc">BigDecimal</span><span class="o">.</span><span class="na">valueOf</span><span class="o">(</span><span class="n">originalBalance</span> <span class="o">+</span> <span class="n">cost</span><span class="o">));</span>
 
-        <span class="k">return</span> <span class="nf">toPublisher</span><span class="o">(</span><span class="n">just</span><span class="o">(</span><span class="no">CONTINUE</span><span class="o">));</span>
+        <span class="k">return</span> <span class="nf">just</span><span class="o">(</span><span class="no">CONTINUE</span><span class="o">);</span>
     <span class="o">}</span>
 
     <span class="kd">public</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">EventApplyOutcome</span><span class="o">&gt;</span> <span class="nf">applyPaymentMade</span><span class="o">(</span><span class="nc">PaymentMade</span> <span class="n">event</span><span class="o">,</span> <span class="nc">PatientAccount</span> <span class="n">snapshot</span><span class="o">)</span> <span class="o">{</span>
@@ -1419,7 +1419,7 @@ It is empty when the aggregate is not deprecated.</td>
         <span class="n">snapshot</span><span class="o">.</span><span class="na">setBalance</span><span class="o">(</span><span class="nc">BigDecimal</span><span class="o">.</span><span class="na">valueOf</span><span class="o">(</span><span class="n">originalBalance</span> <span class="o">-</span> <span class="n">amount</span><span class="o">));</span>
         <span class="n">snapshot</span><span class="o">.</span><span class="na">setMoneyMade</span><span class="o">(</span><span class="nc">BigDecimal</span><span class="o">.</span><span class="na">valueOf</span><span class="o">(</span><span class="n">originalMoneyMade</span> <span class="o">+</span> <span class="n">amount</span><span class="o">));</span>
 
-        <span class="k">return</span> <span class="nf">toPublisher</span><span class="o">(</span><span class="n">just</span><span class="o">(</span><span class="no">CONTINUE</span><span class="o">));</span>
+        <span class="k">return</span> <span class="nf">just</span><span class="o">(</span><span class="no">CONTINUE</span><span class="o">);</span>
     <span class="o">}</span>
 <span class="o">}</span></code></pre>
 </div>
