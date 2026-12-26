@@ -14,6 +14,7 @@ import java.util.List;
 import javax.xml.bind.annotation.XmlTransient;
 import lombok.Data;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
 // tag::documented[]
@@ -21,14 +22,14 @@ import org.reactivestreams.Publisher;
 public class PatientAccount
         implements Snapshot<Patient, Long, Long, PatientEvent>, // <1>
                 Serializable {
-    private Long id;
-    private Patient aggregate;
-    private Patient deprecatedBy;
+    private @Nullable Long id;
+    private @Nullable Patient aggregate;
+    private @Nullable Patient deprecatedBy;
     private List<Patient> deprecates = new ArrayList<>();
     private long lastEventPosition; // <2>
-    private Date lastEventTimestamp; // <3>
+    private @Nullable Date lastEventTimestamp; // <3>
 
-    private String name;
+    private @Nullable String name;
     private BigDecimal balance = new BigDecimal(0);
     private BigDecimal moneyMade = new BigDecimal(0);
 

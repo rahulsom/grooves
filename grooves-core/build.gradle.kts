@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.errorprone)
     alias(libs.plugins.formal.tlaplus)
     alias(libs.plugins.logging.capabilities)
     alias(libs.plugins.post.compile.weaving)
@@ -24,6 +25,8 @@ tasks.named<Checkstyle>("checkstyleTest") {
 }
 
 dependencies {
+    api(libs.jspecify)
+
     annotationProcessor(libs.lombok)
 
     compileOnly(libs.lombok)

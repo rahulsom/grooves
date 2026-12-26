@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.errorprone)
     id("java-library")
     alias(libs.plugins.waena.published)
 }
@@ -10,6 +11,7 @@ dependencies {
 
     api(libs.assertj.core)
     api(libs.jackson.databind)
+    api(libs.jspecify)
     api(libs.junit.api)
     api(libs.junit.params)
     api(libs.okhttp)

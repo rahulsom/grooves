@@ -46,8 +46,14 @@ public class BootStrap {
     private static long idGenerator = 1;
 
     private Date currDate = date("2016-01-01");
+
+    @Inject
     private PatientAccountQuery patientAccountQuery;
+
+    @Inject
     private PatientHealthQuery patientHealthQuery;
+
+    @Inject
     private Database database;
 
     /**
@@ -55,7 +61,6 @@ public class BootStrap {
      *
      * @param patientAccountQuery The {@link PatientAccountQuery} to inject.
      */
-    @Inject
     public void setPatientAccountQuery(PatientAccountQuery patientAccountQuery) {
         this.patientAccountQuery = patientAccountQuery;
     }
@@ -65,7 +70,6 @@ public class BootStrap {
      *
      * @param patientHealthQuery The {@link PatientHealthQuery} to inject.
      */
-    @Inject
     public void setPatientHealthQuery(PatientHealthQuery patientHealthQuery) {
         this.patientHealthQuery = patientHealthQuery;
     }
@@ -75,7 +79,6 @@ public class BootStrap {
      *
      * @param database the Database to connect to
      */
-    @Inject
     public void setDatabase(Database database) {
         this.database = database;
     }
@@ -148,13 +151,13 @@ public class BootStrap {
             final var gluc = (ProcedurePerformed)
                     it.apply(new ProcedurePerformed(GLUCOSE_TEST_NAME, new BigDecimal(GLUCOSE_TEST_COST)));
             it.apply(new PaymentMade(new BigDecimal("100.25")));
-            it.apply(new PatientEventReverted(gluc.getId()));
+            it.apply(new PatientEventReverted(Objects.requireNonNull(gluc.getId())));
             final var pmt = (PaymentMade) it.apply(new PaymentMade(new BigDecimal("30.00")));
 
             it.snapshotWith(patientAccountQuery);
             it.snapshotWith(patientHealthQuery);
 
-            it.apply(new PatientEventReverted(pmt.getId()));
+            it.apply(new PatientEventReverted(Objects.requireNonNull(pmt.getId())));
             it.apply(new PaymentMade(new BigDecimal("60.00")));
 
             it.snapshotWith(patientAccountQuery);
@@ -225,10 +228,11 @@ public class BootStrap {
         currDate = calendar.getTime();
         final var mergeEvent = merge(patient, patient2);
 
-        on(patient, it -> it.apply(new PatientEventReverted(mergeEvent.getId())));
+        on(patient, it -> it.apply(new PatientEventReverted(Objects.requireNonNull(mergeEvent.getId()))));
         on(
                 patient2,
-                it -> it.apply(new PatientEventReverted(mergeEvent.getConverse().getId())));
+                it -> it.apply(new PatientEventReverted(
+                        Objects.requireNonNull(mergeEvent.getConverse().getId()))));
 
         return patient;
     }
@@ -271,8 +275,8 @@ public class BootStrap {
     private Date date(String yyyyMMdd) {
         try {
             return new SimpleDateFormat("yyyy-MM-dd").parse(yyyyMMdd);
-        } catch (ParseException ignore) {
-            return null;
+        } catch (ParseException e) {
+            throw new IllegalArgumentException("Invalid bootstrap date " + yyyyMMdd, e);
         }
     }
 

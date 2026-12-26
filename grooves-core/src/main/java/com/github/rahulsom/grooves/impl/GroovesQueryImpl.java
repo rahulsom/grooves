@@ -29,7 +29,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,7 +64,6 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
 
     private final Logger log = LoggerFactory.getLogger(getClass());
 
-    @NotNull
     @Trace
     @Override
     public GroovesResult<SnapshotT, AggregateT, VersionOrTimestampT> computeSnapshot(
@@ -83,7 +82,7 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
             snapshot = null;
         }
         final var fromCache = snapshot != null;
-        if (!fromCache) {
+        if (snapshot == null) {
             snapshot = emptySnapshotProvider.invoke(aggregate);
         }
         if (events == null) {
@@ -110,7 +109,7 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
             VersionOrTimestampT at,
             boolean redirect,
             boolean fromCache,
-            BiConsumer<CallIdentifier, SnapshotT> beforeReturn) {
+            BiConsumer<CallIdentifier, @Nullable SnapshotT> beforeReturn) {
         final var indent = IndentedLogging.indent();
         final var aggregates = scope.aggregates();
 
@@ -123,7 +122,7 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
         final var forwardEvents = new ArrayList<EventT>();
         classifyEventsByDirection(events, revertEvents, forwardEvents);
 
-        BiConsumer<CallIdentifier, SnapshotT> beforeReturnWithLogger = (c, s) -> {
+        BiConsumer<CallIdentifier, @Nullable SnapshotT> beforeReturnWithLogger = (c, s) -> {
             beforeReturn.accept(c, s);
             IndentedLogging.stepOut();
         };
@@ -242,7 +241,7 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
         return new GroovesResult.Success<>(snapshot);
     }
 
-    private @NotNull EventT getRefEvent(DeprecatedByResult<AggregateT, EventIdT> ret) {
+    private EventT getRefEvent(DeprecatedByResult<AggregateT, EventIdT> ret) {
         return eventsProvider
                 .invoke(List.of(ret.aggregate()), null, emptySnapshotProvider.invoke(ret.aggregate()))
                 .toList()

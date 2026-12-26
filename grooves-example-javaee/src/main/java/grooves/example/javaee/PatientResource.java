@@ -12,10 +12,12 @@ import java.util.List;
 import java.util.Objects;
 import javax.inject.Inject;
 import javax.ws.rs.GET;
+import javax.ws.rs.NotFoundException;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.QueryParam;
+import org.jspecify.annotations.Nullable;
 
 @Path("/patient")
 public class PatientResource {
@@ -50,7 +52,7 @@ public class PatientResource {
     @GET
     @Path("show/{id}")
     @Produces("application/json")
-    public Patient show(@PathParam("id") Long id) {
+    public @Nullable Patient show(@PathParam("id") Long id) {
         return database.patients()
                 .filter(x -> Objects.equals(x.getId(), id))
                 .findFirst()
@@ -70,12 +72,14 @@ public class PatientResource {
     @Path("health/{id}")
     @Produces("application/json")
     public PatientHealth health(
-            @PathParam("id") Long id, @QueryParam("version") Long version, @QueryParam("date") Date date) {
+            @PathParam("id") Long id,
+            @QueryParam("version") @Nullable Long version,
+            @QueryParam("date") @Nullable Date date) {
 
-        final var patient = database.patients()
-                .filter(it -> Objects.equals(it.getId(), id))
-                .findFirst()
-                .orElse(null);
+        final var patient = show(id);
+        if (patient == null) {
+            throw new NotFoundException("No patient with id " + id);
+        }
 
         final var computation = version != null
                 ? patientHealthQuery.computeSnapshot(patient, version)
@@ -105,12 +109,14 @@ public class PatientResource {
     @Path("account/{id}")
     @Produces("application/json")
     public PatientAccount account(
-            @PathParam("id") Long id, @QueryParam("version") Long version, @QueryParam("date") Date date) {
+            @PathParam("id") Long id,
+            @QueryParam("version") @Nullable Long version,
+            @QueryParam("date") @Nullable Date date) {
 
-        final var patient = database.patients()
-                .filter(it -> Objects.equals(it.getId(), id))
-                .findFirst()
-                .orElse(null);
+        final var patient = show(id);
+        if (patient == null) {
+            throw new NotFoundException("No patient with id " + id);
+        }
 
         final var computation = version != null
                 ? patientAccountQuery.computeSnapshot(patient, version)

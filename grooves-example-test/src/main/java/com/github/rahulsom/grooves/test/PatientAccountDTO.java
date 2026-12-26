@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Patient account snapshot returned by the example API.
@@ -15,26 +16,26 @@ import java.util.List;
  * @param aggregateId the patient identifier, when supplied directly
  * @param aggregate the patient, when supplied as an object
  * @param lastEventPosition the position of the last applied event
- * @param lastEventTimestamp the timestamp of the last applied event
- * @param name the patient's name
+ * @param lastEventTimestamp the timestamp of the last applied event, if any
+ * @param name the patient's name, if present in the snapshot
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record PatientAccountDTO(
         BigDecimal balance,
         BigDecimal moneyMade,
-        List<String> deprecatesIds,
-        List<PatientDTO> deprecates,
-        String aggregateId,
-        PatientDTO aggregate,
+        @Nullable List<String> deprecatesIds,
+        @Nullable List<PatientDTO> deprecates,
+        @Nullable String aggregateId,
+        @Nullable PatientDTO aggregate,
         Long lastEventPosition,
-        Object lastEventTimestamp,
-        String name) {
+        @Nullable Object lastEventTimestamp,
+        @Nullable String name) {
     /**
      * Resolves the patient identifier from either representation.
      *
      * @return the identifier, or null if neither representation is present
      */
-    public String getEffectiveAggregateId() {
+    public @Nullable String getEffectiveAggregateId() {
         if (aggregateId != null) return aggregateId;
         if (aggregate != null) return aggregate.id();
         return null;

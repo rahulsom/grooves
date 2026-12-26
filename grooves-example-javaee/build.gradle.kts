@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.errorprone)
     id("war")
 }
 
@@ -10,6 +11,7 @@ dependencies {
     compileOnly(libs.jetbrains.annotations)
     compileOnly(libs.lombok)
 
+    implementation(libs.jspecify)
     implementation(libs.lang3)
     implementation(libs.rxjava.core)
     implementation(libs.rxjava.reactivestreams)

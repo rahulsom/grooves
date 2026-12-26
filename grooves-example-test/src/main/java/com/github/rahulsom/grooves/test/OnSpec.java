@@ -6,12 +6,14 @@ import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import com.github.rahulsom.grooves.queries.QuerySupport;
 import java.util.Date;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,11 +37,11 @@ public class OnSpec<
         SnapshotIdT,
         SnapshotT extends Snapshot<AggregateT, SnapshotIdT, EventIdT, EventT>> {
     @Getter
-    private AggregateT aggregate;
+    private @Nullable AggregateT aggregate;
 
-    private Consumer entityConsumer;
-    private Supplier<Date> timestampSupplier;
-    private Supplier<Long> positionSupplier;
+    private @Nullable Consumer entityConsumer;
+    private @Nullable Supplier<Date> timestampSupplier;
+    private @Nullable Supplier<Long> positionSupplier;
 
     private static final Logger log = LoggerFactory.getLogger(OnSpec.class);
 
@@ -54,16 +56,16 @@ public class OnSpec<
      */
     @NotNull
     public <T extends EventT> T apply(@NotNull T event) {
-        event.setAggregate(aggregate);
+        event.setAggregate(Objects.requireNonNull(aggregate));
 
         if (event.getPosition() == 0) {
-            event.setPosition(positionSupplier.get());
+            event.setPosition(Objects.requireNonNull(positionSupplier).get());
         }
         // if (event.getTimestamp() == null) {
-        event.setTimestamp(timestampSupplier.get());
+        event.setTimestamp(Objects.requireNonNull(timestampSupplier).get());
         // }
 
-        entityConsumer.accept(event);
+        Objects.requireNonNull(entityConsumer).accept(event);
 
         return event;
     }
@@ -82,11 +84,11 @@ public class OnSpec<
     public <QueryT extends QuerySupport<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> SnapshotT snapshotWith(
             @NotNull QueryT query, @NotNull Consumer<SnapshotT> beforePersist) {
 
-        final var snapshotT =
-                fromPublisher(query.computeSnapshot(aggregate, Long.MAX_VALUE)).blockingFirst();
+        final var snapshotT = fromPublisher(query.computeSnapshot(Objects.requireNonNull(aggregate), Long.MAX_VALUE))
+                .blockingFirst();
 
         beforePersist.accept(snapshotT);
-        entityConsumer.accept(snapshotT);
+        Objects.requireNonNull(entityConsumer).accept(snapshotT);
 
         log.info("Persisted {}", snapshotT);
 

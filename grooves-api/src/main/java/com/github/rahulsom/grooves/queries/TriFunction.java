@@ -1,5 +1,7 @@
 package com.github.rahulsom.grooves.queries;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A function that takes three arguments and produces a result.
  *
@@ -11,7 +13,11 @@ package com.github.rahulsom.grooves.queries;
  */
 @SuppressWarnings("WeakerAccess")
 @FunctionalInterface
-public interface TriFunction<T, U, V, R> {
+public interface TriFunction<
+        T extends @Nullable Object,
+        U extends @Nullable Object,
+        V extends @Nullable Object,
+        R extends @Nullable Object> {
     /**
      * Applies this function to the given arguments.
      *

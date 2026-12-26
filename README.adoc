@@ -118,6 +118,12 @@ The events are never persisted. They are processed as they come on the EventBus.
 |===
 
 
+== Java nullness checks
+
+Gradle runs NullAway in JSpecify mode during production Java compilation.
+Add `@NullMarked` to each new Java package's `package-info.java` and use
+`@Nullable` on types that can hold null.
+
 == Releasing
 
 * Tag to release. A GitHub action should take care of publishing.

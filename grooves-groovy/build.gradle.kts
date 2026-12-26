@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.errorprone)
     id("java-library")
     id("groovy")
     alias(libs.plugins.waena.published)
@@ -7,6 +8,7 @@ plugins {
 description = "Support for completeness of queries in Groovy code"
 
 dependencies {
+    api(libs.jspecify)
     api(project(":grooves-api"))
 
     implementation(libs.groovy)

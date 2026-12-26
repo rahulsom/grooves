@@ -9,6 +9,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Stream;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -38,15 +39,17 @@ public abstract class AbstractPatientTest {
     void loadIds() {
         if (ids == null) {
             var resp = getRest().get(new RestRequest("patient"), new TypeReference<List<PatientDTO>>() {});
-            ids = resp.getData().stream().map(PatientDTO::id).toList();
+            ids = Objects.requireNonNull(resp.getData()).stream()
+                    .map(PatientDTO::id)
+                    .toList();
         }
     }
 
-    static Date getDate(Object ts) {
+    static @Nullable Date getDate(@Nullable Object ts) {
         return switch (ts) {
             case String s -> parseDate(s);
             case Long l -> new Date(l);
-            default -> null;
+            case null, default -> null;
         };
     }
 
@@ -64,8 +67,7 @@ public abstract class AbstractPatientTest {
         final var resp = getRest().get(new RestRequest("patient"), new TypeReference<List<PatientDTO>>() {});
         assertThat(resp.getStatus()).isEqualTo(200);
 
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
         assertThat(data.size()).isGreaterThan(1);
 
         final var first = data.get(0);
@@ -96,8 +98,7 @@ public abstract class AbstractPatientTest {
                 new TypeReference<PatientAccountDTO>() {});
 
         assertThat(resp.getStatus()).isEqualTo(200);
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
         final var balance1 = data.balance();
         assertThat(balance1).usingComparator(BigDecimal::compareTo).isEqualTo(balance);
         final var moneyMade1 = data.moneyMade();
@@ -117,8 +118,7 @@ public abstract class AbstractPatientTest {
         final var resp = rest.get(new RestRequest("patient/show/" + theId), new TypeReference<PatientDTO>() {});
 
         assertThat(resp.getStatus()).isEqualTo(200);
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
         assertThat(data.uniqueId()).isEqualTo(uniqueId);
         assertThat(data.id()).hasToString(theId);
     }
@@ -138,8 +138,7 @@ public abstract class AbstractPatientTest {
         final var resp = rest.get(new RestRequest("patient/health/" + theId), new TypeReference<PatientHealthDTO>() {});
 
         assertThat(resp.getStatus()).isEqualTo(200);
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
 
         assertThat(data.getEffectiveAggregateId()).hasToString(theId);
 
@@ -178,8 +177,7 @@ public abstract class AbstractPatientTest {
                 new TypeReference<PatientHealthDTO>() {});
 
         assertThat(resp.getStatus()).isEqualTo(200);
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
 
         assertThat(data.getEffectiveAggregateId()).hasToString(theId);
 
@@ -211,8 +209,7 @@ public abstract class AbstractPatientTest {
                 new TypeReference<PatientHealthDTO>() {});
 
         assertThat(resp.getStatus()).isEqualTo(200);
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
 
         assertThat(data.getEffectiveAggregateId()).hasToString(theId);
 
@@ -234,7 +231,11 @@ public abstract class AbstractPatientTest {
             4, 148.68, 100.25, 5, '4'
             """)
     void farrokhBulsaraBalanceAtVersion(
-            int version, BigDecimal balance, BigDecimal moneyMade, int aggregateIdIndex, String deprecatedIdsStr) {
+            int version,
+            BigDecimal balance,
+            BigDecimal moneyMade,
+            int aggregateIdIndex,
+            @Nullable String deprecatedIdsStr) {
         final var rest = getRest();
         final var theId4 = ids.get(4 - 1);
         final var theAggregateId = ids.get(aggregateIdIndex - 1);
@@ -249,8 +250,7 @@ public abstract class AbstractPatientTest {
                 new TypeReference<PatientAccountDTO>() {});
 
         assertThat(resp.getStatus()).isEqualTo(200);
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
 
         final var actualBalance = data.balance();
         assertThat(actualBalance).usingComparator(BigDecimal::compareTo).isEqualTo(balance);
@@ -273,7 +273,11 @@ public abstract class AbstractPatientTest {
             3, 148.68, 100.25, 5, '4'
             """)
     void freddieMercuryBalanceAtVersion(
-            int version, BigDecimal balance, BigDecimal moneyMade, int aggregateIdIndex, String deprecatedIdsStr) {
+            int version,
+            BigDecimal balance,
+            BigDecimal moneyMade,
+            int aggregateIdIndex,
+            @Nullable String deprecatedIdsStr) {
         final var rest = getRest();
         final var theId5 = ids.get(5 - 1);
 
@@ -282,8 +286,7 @@ public abstract class AbstractPatientTest {
                 new TypeReference<PatientAccountDTO>() {});
 
         assertThat(resp.getStatus()).isEqualTo(200);
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
 
         final var actualBalance = data.balance();
         assertThat(actualBalance).usingComparator(BigDecimal::compareTo).isEqualTo(balance);
@@ -312,8 +315,7 @@ public abstract class AbstractPatientTest {
         final var resp5 =
                 rest.get(new RestRequest("patient/account/" + theId5), new TypeReference<PatientAccountDTO>() {});
         assertThat(resp5.getStatus()).isEqualTo(200);
-        final var data5 = resp5.getData();
-        assertThat(data5).isNotNull();
+        final var data5 = Objects.requireNonNull(resp5.getData(), "Missing response body");
 
         assertThat(data5.getEffectiveAggregateId()).hasToString(theId5);
 
@@ -335,8 +337,7 @@ public abstract class AbstractPatientTest {
         final var resp4 =
                 rest.get(new RestRequest("patient/account/" + theId4), new TypeReference<PatientAccountDTO>() {});
         assertThat(resp4.getStatus()).isEqualTo(200);
-        final var data4 = resp4.getData();
-        assertThat(data4).isNotNull();
+        final var data4 = Objects.requireNonNull(resp4.getData(), "Missing response body");
 
         // Should redirect to patient 5's aggregate
         assertThat(data4.getEffectiveAggregateId()).hasToString(theId5);
@@ -378,8 +379,7 @@ public abstract class AbstractPatientTest {
                 new TypeReference<PatientAccountDTO>() {});
 
         assertThat(resp.getStatus()).isEqualTo(200);
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
 
         assertThat(data.name()).isEqualTo(name);
 
@@ -409,8 +409,7 @@ public abstract class AbstractPatientTest {
                 new TypeReference<PatientAccountDTO>() {});
 
         assertThat(resp.getStatus()).isEqualTo(200);
-        final var data = resp.getData();
-        assertThat(data).isNotNull();
+        final var data = Objects.requireNonNull(resp.getData(), "Missing response body");
 
         assertThat(data.name()).isEqualTo(name);
 
