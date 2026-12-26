@@ -118,6 +118,8 @@ jobs:
   build:
     name: build / Build with Gradle
     needs: [build-libraries, build-example]
+    # GitHub accepts a skipped job as a passing required check.
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -126,6 +128,15 @@ jobs:
     env:
       GRADLE_CACHE_PATTERN: gradle-task-cache-*
     steps:
+      - name: Fail if a prerequisite build did not succeed
+        if: needs.build-libraries.result != 'success' || needs.build-example.result != 'success'
+        env:
+          LIBRARIES_RESULT: ${{ needs.build-libraries.result }}
+          EXAMPLES_RESULT: ${{ needs.build-example.result }}
+        run: |
+          echo "::error::Prerequisite build results: libraries=$LIBRARIES_RESULT, examples=$EXAMPLES_RESULT"
+          exit 1
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
