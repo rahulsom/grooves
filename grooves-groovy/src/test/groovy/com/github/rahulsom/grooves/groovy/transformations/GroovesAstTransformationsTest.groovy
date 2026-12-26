@@ -38,12 +38,12 @@ class GroovesAstTransformationsTest {
         def snapshot = fromPublisher(shell.evaluate(compose('/ValidES.groovy')) as Publisher).test()
 
         try {
-            assertTrue(subscribed.await(5, TimeUnit.SECONDS))
-            assertTrue(handlerThread.get().isVirtual())
+            assert subscribed.await(5, TimeUnit.SECONDS)
+            assert handlerThread.get().virtual
         } finally {
             snapshot.cancel()
         }
-        assertTrue(cancelled.await(5, TimeUnit.SECONDS))
+        assert cancelled.await(5, TimeUnit.SECONDS)
         snapshot.assertNoValues().assertNoErrors().assertNotComplete()
     }
 
