@@ -33,6 +33,24 @@ Run `./gradlew :grooves-core:check` for the module's tests and
 https://github.com/rahulsom/formal-gradle[formal verification].
 Run `./gradlew :grooves-core:tlc` to check the TLA+ model on its own.
 
+==== Reactive snapshot queries
+
+Configure the replay callbacks on `GroovesQueryBuilder` and call `build()`.
+For a blocking query, configure the blocking providers on the builder and call
+`toQuery()`. For a reactive query, pass the four `java.util.concurrent.Flow` providers
+from `com.github.rahulsom.grooves.rx` to `toReactiveQuery(...)`. Both methods can use
+the same built configuration.
+
+An empty snapshot publisher means there is no cached snapshot. The event publisher
+must emit the complete requested range in replay order and then complete.
+Grooves buffers that range so it can resolve reverts and merges before replay.
+
+The two-argument `computeSnapshot(aggregate, at)` publishes the snapshot with
+redirects enabled. The three-argument overload publishes a `GroovesResult`, which can
+carry a redirect when redirect following is disabled. Each subscription starts a fresh
+query on a virtual thread after positive demand. It emits one result or signals a failure.
+Cancelling the query subscription cancels its active data load.
+
 ==== Incremental aggregation
 
 `IncrementalAggregation` maintains the sum of independent member contributions.
