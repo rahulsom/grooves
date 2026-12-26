@@ -195,6 +195,7 @@ window.onload = function() {
 <li><a href="#_snapshots">Snapshots</a></li>
 <li><a href="#_queries">Queries</a></li>
 <li><a href="#_joins">Joins</a></li>
+<li><a href="#_incremental_aggregation">Incremental aggregation</a></li>
 <li><a href="#_frp_style">FRP Style</a></li>
 </ul>
 </li>
@@ -1917,6 +1918,165 @@ It does not require implementing methods for each event.</td>
 You don&#8217;t however need <code>applyXXXEvent</code> methods.</td>
 </tr>
 </table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_incremental_aggregation">Incremental aggregation</h3>
+<div class="paragraph">
+<p>The <code>grooves-core</code> module provides <code>IncrementalAggregation</code> for maintaining a sum of
+independent member contributions. For example, a department&#8217;s total can be the
+sum of the totals in its employees' snapshots. Instead of recomputing every
+employee snapshot after each change, an aggregation can apply additive changes to a
+previously computed result. This is a form of incremental view maintenance.</p>
+</div>
+<div class="sect3">
+<h4 id="_computing_and_advancing_an_aggregation">Computing and advancing an aggregation</h4>
+<div class="paragraph">
+<p>Implement <code>IncrementalAggregation.Source</code> for the application, then create an
+<code>IncrementalAggregation</code> with that source. Obtain the members from the application&#8217;s
+join or membership query at each cutoff; the aggregation does not compute membership
+itself.</p>
+</div>
+<div class="paragraph">
+<p>The following example assumes <code>aggregation</code> is configured with an employee source
+and <code>membersAt</code> returns the department&#8217;s employees at an inclusive cutoff:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight"><code data-lang="java"><span class="kt">var</span> <span class="n">initial</span> <span class="o">=</span> <span class="n">aggregation</span><span class="o">.</span><span class="na">compute</span><span class="o">(</span><span class="n">membersAt</span><span class="o">(</span><span class="mi">1</span><span class="o">),</span> <span class="mi">1</span><span class="o">);</span>
+<span class="kt">var</span> <span class="n">updated</span> <span class="o">=</span> <span class="n">aggregation</span><span class="o">.</span><span class="na">advance</span><span class="o">(</span><span class="n">initial</span><span class="o">,</span> <span class="n">membersAt</span><span class="o">(</span><span class="mi">2</span><span class="o">),</span> <span class="mi">2</span><span class="o">);</span>
+<span class="kt">var</span> <span class="n">later</span> <span class="o">=</span> <span class="n">aggregation</span><span class="o">.</span><span class="na">advance</span><span class="o">(</span><span class="n">updated</span><span class="o">,</span> <span class="n">membersAt</span><span class="o">(</span><span class="mi">3</span><span class="o">),</span> <span class="mi">3</span><span class="o">);</span>
+<span class="kt">var</span> <span class="n">departmentTotal</span> <span class="o">=</span> <span class="n">later</span><span class="o">.</span><span class="na">value</span><span class="o">();</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>compute</code> starts with the source&#8217;s additive identity and adds each member&#8217;s
+contribution at the cutoff. The returned <code>Result</code> contains the value, members
+and cutoff; persist all three together if the result will be reused. <code>advance</code>
+uses that result from the same source and returns a new result at the requested
+cutoff. The new cutoff may equal the old one, but cannot be earlier. Cutoffs
+must be non-null.</p>
+</div>
+<div class="paragraph">
+<p>When advancing, the aggregation:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Subtracts each removed member&#8217;s contribution at the old cutoff.</p>
+</li>
+<li>
+<p>Adds each new member&#8217;s contribution at the new cutoff.</p>
+</li>
+<li>
+<p>Requests changes only for members present at both cutoffs, after the old
+cutoff and through the new cutoff, and adds their deltas.</p>
+</li>
+<li>
+<p>Recomputes a member at both cutoffs when the source reports that its changes
+cannot safely be reduced to deltas.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>For example, consider this history, also exercised by the core aggregation fixture:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 16.6666%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 16.6668%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Cutoff</th>
+<th class="tableblock halign-left valign-top">Department members</th>
+<th class="tableblock halign-left valign-top">Employee contributions</th>
+<th class="tableblock halign-left valign-top">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10, 20</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">100, 200</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">300</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10, 20</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">125, 240</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">365</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">20, 30</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">200, 75</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">275</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>At cutoff 2, the aggregation adds the two employee changes, 25 and 40, to the
+cached total without computing employee contributions again. At cutoff 3,
+employee 10 has left and employee 30 has joined. Employee 20&#8217;s change of 40
+has been reverted, so the source requests a recomputation for employee 20.
+The aggregation subtracts employee 10&#8217;s contribution at cutoff 2, replaces employee
+20&#8217;s contribution at cutoff 2 with its contribution at cutoff 3, and adds
+employee 30&#8217;s contribution at cutoff 3.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_implementing_the_source">Implementing the source</h4>
+<div class="paragraph">
+<p><code>Source</code> defines the arithmetic, member contributions and event changes:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>zero</code>, <code>add</code> and <code>subtract</code> operate on immutable values forming an abelian
+group: addition is associative and commutative, <code>zero</code> is its identity, and
+every value has an additive inverse. Subtraction adds that inverse. These
+operations must not modify their arguments.</p>
+</li>
+<li>
+<p><code>contribution(member, at)</code> returns the member&#8217;s value at the inclusive
+cutoff. For example, it can extract a total from
+<code>GroovesQuery.computeSnapshot(member, at)</code>. It must follow the same redirect
+and membership semantics used by the aggregation.</p>
+</li>
+<li>
+<p><code>changes(members, after, through)</code> returns a stream of changes for the
+requested members in the interval <code>(after, through]</code>. Return every relevant
+event exactly once, including events in other aggregates that affect a
+requested member. The aggregation closes the stream.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>For a change whose effect is independently additive, return
+<code>new IncrementalAggregation.Delta&lt;&gt;(member, value)</code>. Return
+<code>new IncrementalAggregation.Recompute&lt;&gt;(member)</code> when deltas cannot reproduce that
+member&#8217;s contribution at the new cutoff. Reverts and merges can require this
+fallback; the source is responsible for recognizing them. If a member is
+marked for recomputation, its deltas in that interval are ignored. Other
+members can still use their deltas.</p>
+</div>
+<div class="paragraph">
+<p>All cutoffs must belong to one totally ordered timeline shared by the membership
+and member histories; unrelated per-employee version numbers are not sufficient.
+Read membership, changes and contributions from a consistent history that will
+not later acquire events at or before a cached cutoff. A source must report
+the complete effect of the interval, including changes affecting redirected
+or merged members. Otherwise an incremental result may differ from a fresh
+computation.</p>
+</div>
+<div class="paragraph">
+<p>For a complete in-memory example using <code>GroovesQuery</code>, see
+<a href="https://github.com/rahulsom/grooves/blob/main/grooves-core/src/test/java/com/github/rahulsom/grooves/IncrementalAggregationFixture.java"><code>IncrementalAggregationFixture</code></a>
+and its accompanying <code>IncrementalAggregationTest</code>.</p>
+</div>
 </div>
 </div>
 <div class="sect2">
