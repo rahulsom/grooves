@@ -759,7 +759,6 @@ This is optional, but highly recommended.</td>
     <span class="kd">private</span> <span class="kt">long</span> <span class="n">position</span><span class="o">;</span> <i class="conum" data-value="4"></i><b>(4)</b>
 
     <span class="nd">@Override</span>
-    <span class="nd">@NotNull</span>
     <span class="kd">public</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">Patient</span><span class="o">&gt;</span> <span class="nf">getAggregateObservable</span><span class="o">()</span> <span class="o">{</span> <i class="conum" data-value="5"></i><b>(5)</b>
         <span class="k">return</span> <span class="nf">toPublisher</span><span class="o">(</span><span class="n">aggregate</span> <span class="o">!=</span> <span class="kc">null</span> <span class="o">?</span> <span class="n">just</span><span class="o">(</span><span class="n">aggregate</span><span class="o">)</span> <span class="o">:</span> <span class="n">empty</span><span class="o">());</span>
     <span class="o">}</span>
@@ -1359,35 +1358,30 @@ It is empty when the aggregate is not deprecated.</td>
         <span class="kd">extends</span> <span class="nc">QuerySupport</span><span class="o">&lt;</span><span class="nc">Patient</span><span class="o">,</span> <span class="nc">Long</span><span class="o">,</span> <span class="nc">PatientEvent</span><span class="o">,</span> <span class="nc">Long</span><span class="o">,</span> <span class="nc">SnapshotT</span><span class="o">&gt;</span> <span class="o">{</span> <i class="conum" data-value="2"></i><b>(2)</b>
 
     <span class="nd">@Override</span>
-    <span class="k">default</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">SnapshotT</span><span class="o">&gt;</span> <span class="nf">getSnapshot</span><span class="o">(</span><span class="kt">long</span> <span class="n">maxPosition</span><span class="o">,</span> <span class="nd">@NotNull</span> <span class="nc">Patient</span> <span class="n">aggregate</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">default</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">SnapshotT</span><span class="o">&gt;</span> <span class="nf">getSnapshot</span><span class="o">(</span><span class="kt">long</span> <span class="n">maxPosition</span><span class="o">,</span> <span class="nc">Patient</span> <span class="n">aggregate</span><span class="o">)</span> <span class="o">{</span>
         <i class="conum" data-value="3"></i><b>(3)</b>
     <span class="o">}</span>
 
-    <span class="nd">@NotNull</span>
     <span class="nd">@Override</span>
-    <span class="k">default</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">SnapshotT</span><span class="o">&gt;</span> <span class="nf">getSnapshot</span><span class="o">(</span><span class="nd">@Nullable</span> <span class="nc">Date</span> <span class="n">maxTimestamp</span><span class="o">,</span> <span class="nd">@NotNull</span> <span class="nc">Patient</span> <span class="n">aggregate</span><span class="o">)</span> <span class="o">{</span> <i class="conum" data-value="4"></i><b>(4)</b>
+    <span class="k">default</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">SnapshotT</span><span class="o">&gt;</span> <span class="nf">getSnapshot</span><span class="o">(</span><span class="nd">@Nullable</span> <span class="nc">Date</span> <span class="n">maxTimestamp</span><span class="o">,</span> <span class="nc">Patient</span> <span class="n">aggregate</span><span class="o">)</span> <span class="o">{</span> <i class="conum" data-value="4"></i><b>(4)</b>
     <span class="o">}</span>
     <span class="nd">@Override</span>
-    <span class="k">default</span> <span class="kt">boolean</span> <span class="nf">shouldEventsBeApplied</span><span class="o">(</span><span class="nd">@NotNull</span> <span class="nc">SnapshotT</span> <span class="n">snapshot</span><span class="o">)</span> <span class="o">{</span> <i class="conum" data-value="5"></i><b>(5)</b>
-    <span class="o">}</span>
-
-    <span class="nd">@NotNull</span>
-    <span class="nd">@Override</span>
-    <span class="k">default</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">EventApplyOutcome</span><span class="o">&gt;</span> <span class="nf">onException</span><span class="o">(</span>
-            <span class="nd">@NotNull</span> <span class="nc">Exception</span> <span class="n">e</span><span class="o">,</span> <span class="nd">@NotNull</span> <span class="nc">SnapshotT</span> <span class="n">snapshot</span><span class="o">,</span> <span class="nd">@NotNull</span> <span class="nc">PatientEvent</span> <span class="n">event</span><span class="o">)</span> <span class="o">{</span> <i class="conum" data-value="6"></i><b>(6)</b>
+    <span class="k">default</span> <span class="kt">boolean</span> <span class="nf">shouldEventsBeApplied</span><span class="o">(</span><span class="nc">SnapshotT</span> <span class="n">snapshot</span><span class="o">)</span> <span class="o">{</span> <i class="conum" data-value="5"></i><b>(5)</b>
     <span class="o">}</span>
 
-    <span class="nd">@NotNull</span>
+    <span class="nd">@Override</span>
+    <span class="k">default</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">EventApplyOutcome</span><span class="o">&gt;</span> <span class="nf">onException</span><span class="o">(</span><span class="nc">Exception</span> <span class="n">e</span><span class="o">,</span> <span class="nc">SnapshotT</span> <span class="n">snapshot</span><span class="o">,</span> <span class="nc">PatientEvent</span> <span class="n">event</span><span class="o">)</span> <span class="o">{</span> <i class="conum" data-value="6"></i><b>(6)</b>
+    <span class="o">}</span>
+
     <span class="nd">@Override</span>
     <span class="k">default</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">PatientEvent</span><span class="o">&gt;</span> <span class="nf">getUncomputedEvents</span><span class="o">(</span>
-            <span class="nd">@NotNull</span> <span class="nc">Patient</span> <span class="n">aggregate</span><span class="o">,</span> <span class="nd">@Nullable</span> <span class="nc">SnapshotT</span> <span class="n">lastSnapshot</span><span class="o">,</span> <span class="kt">long</span> <span class="n">version</span><span class="o">)</span> <span class="o">{</span>
+            <span class="nc">Patient</span> <span class="n">aggregate</span><span class="o">,</span> <span class="nd">@Nullable</span> <span class="nc">SnapshotT</span> <span class="n">lastSnapshot</span><span class="o">,</span> <span class="kt">long</span> <span class="n">version</span><span class="o">)</span> <span class="o">{</span>
         <i class="conum" data-value="7"></i><b>(7)</b>
     <span class="o">}</span>
 
-    <span class="nd">@NotNull</span>
     <span class="nd">@Override</span>
     <span class="k">default</span> <span class="nc">Publisher</span><span class="o">&lt;</span><span class="nc">PatientEvent</span><span class="o">&gt;</span> <span class="nf">getUncomputedEvents</span><span class="o">(</span>
-            <span class="nd">@NotNull</span> <span class="nc">Patient</span> <span class="n">aggregate</span><span class="o">,</span> <span class="nd">@Nullable</span> <span class="nc">SnapshotT</span> <span class="n">lastSnapshot</span><span class="o">,</span> <span class="nd">@NotNull</span> <span class="nc">Date</span> <span class="n">snapshotTime</span><span class="o">)</span> <span class="o">{</span>
+            <span class="nc">Patient</span> <span class="n">aggregate</span><span class="o">,</span> <span class="nd">@Nullable</span> <span class="nc">SnapshotT</span> <span class="n">lastSnapshot</span><span class="o">,</span> <span class="nc">Date</span> <span class="n">snapshotTime</span><span class="o">)</span> <span class="o">{</span>
         <i class="conum" data-value="8"></i><b>(8)</b>
     <span class="o">}</span>
 <span class="o">}</span>
@@ -1396,7 +1390,6 @@ It is empty when the aggregate is not deprecated.</td>
 <span class="nd">@Query</span><span class="o">(</span><span class="n">aggregate</span> <span class="o">=</span> <span class="nc">Patient</span><span class="o">.</span><span class="na">class</span><span class="o">,</span> <span class="n">snapshot</span> <span class="o">=</span> <span class="nc">PatientAccount</span><span class="o">.</span><span class="na">class</span><span class="o">)</span> <i class="conum" data-value="9"></i><b>(9)</b>
 <span class="kd">public</span> <span class="kd">class</span> <span class="nc">PatientAccountQuery</span> <span class="kd">implements</span> <span class="nc">CustomQuerySupport</span><span class="o">&lt;</span><span class="nc">PatientAccount</span><span class="o">&gt;</span> <span class="o">{</span> <i class="conum" data-value="10"></i><b>(10)</b>
 
-    <span class="nd">@NotNull</span>
     <span class="nd">@Override</span>
     <span class="kd">public</span> <span class="nc">PatientAccount</span> <span class="nf">createEmptySnapshot</span><span class="o">()</span> <span class="o">{</span> <i class="conum" data-value="11"></i><b>(11)</b>
         <span class="k">return</span> <span class="k">new</span> <span class="nf">PatientAccount</span><span class="o">();</span>
