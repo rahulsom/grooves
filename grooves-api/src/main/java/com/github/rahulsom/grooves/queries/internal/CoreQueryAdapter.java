@@ -18,6 +18,7 @@ import com.github.rahulsom.grooves.rx.ReactiveSnapshotProvider;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Maybe;
 import io.reactivex.rxjava3.exceptions.Exceptions;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -125,7 +126,7 @@ public final class CoreQueryAdapter {
         private final Supplier<Publisher<Pair<SnapshotT, List<EventT>>>> fromOrigin;
         private final Map<@Nullable EventIdT, EventT> eventsById = new HashMap<>();
         private final Map<EventT, Merge<AggregateT, EventIdT, EventT>> merges = new IdentityHashMap<>();
-        private List<EventT> events;
+        private final List<EventT> events;
 
         Replay(
                 BaseQuery<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> query,
@@ -136,7 +137,7 @@ public final class CoreQueryAdapter {
             this.query = query;
             this.executor = executor;
             this.initialSnapshot = initialSnapshot;
-            this.events = events;
+            this.events = new ArrayList<>(events);
             events.forEach(event -> eventsById.putIfAbsent(event.getId(), event));
             this.fromOrigin = fromOrigin;
         }
@@ -186,7 +187,8 @@ public final class CoreQueryAdapter {
             return toFlowPublisher(fromPublisher(fromOrigin.get()).take(1).map(pair -> {
                 var snapshot = pair.first();
                 snapshot.setAggregate(owner);
-                events = pair.second();
+                events.clear();
+                events.addAll(pair.second());
                 eventsById.clear();
                 events.forEach(event -> eventsById.putIfAbsent(event.getId(), event));
                 return snapshot;

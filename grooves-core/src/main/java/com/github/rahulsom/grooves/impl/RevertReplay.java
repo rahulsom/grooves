@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /** Resolves reverts from newest to oldest, including reverts of earlier reverts. */
@@ -27,7 +28,7 @@ public final class RevertReplay {
     public static <EventT, EventIdT> Optional<List<EventT>> forwardEvents(
             List<EventT> history,
             Predicate<EventT> isRevert,
-            Function<EventT, @Nullable EventT> target,
+            UnaryOperator<@Nullable EventT> target,
             Function<EventT, @Nullable EventIdT> eventId) {
         var reverts = new ArrayList<EventT>();
         List<EventT> forward = new ArrayList<>();

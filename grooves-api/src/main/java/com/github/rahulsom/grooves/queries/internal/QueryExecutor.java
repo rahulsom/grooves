@@ -14,6 +14,7 @@ import com.github.rahulsom.grooves.api.snapshots.internal.BaseSnapshot;
 import com.github.rahulsom.grooves.impl.RevertReplay;
 import io.reactivex.rxjava3.core.Flowable;
 import java.util.List;
+import java.util.Objects;
 import org.reactivestreams.Publisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,7 +52,7 @@ public class QueryExecutor<
             var forward = RevertReplay.forwardEvents(
                     history,
                     RevertEvent.class::isInstance,
-                    revert -> CoreQueryAdapter.findRevertedEvent(revert, history),
+                    revert -> CoreQueryAdapter.findRevertedEvent(Objects.requireNonNull(revert), history),
                     BaseEvent::getId);
             if (forward.isEmpty()) {
                 throw new GroovesException("Cannot revert event that does not exist in unapplied list");

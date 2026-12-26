@@ -305,7 +305,7 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
         return RevertReplay.forwardEvents(
                 history,
                 event -> eventClassifier.invoke(event) == EventType.Revert,
-                revertedEventProvider::invoke,
+                revert -> revertedEventProvider.invoke(Objects.requireNonNull(revert)),
                 eventIdProvider::invoke);
     }
 
