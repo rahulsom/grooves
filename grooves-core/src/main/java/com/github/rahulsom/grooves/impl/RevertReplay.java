@@ -41,6 +41,15 @@ public final class RevertReplay {
             Predicate<EventT> isRevert,
             UnaryOperator<@Nullable EventT> target,
             Function<EventT, @Nullable EventIdT> eventId) {
+        return resolve(history, isRevert, target, eventId, ignored -> false);
+    }
+
+    static <EventT, EventIdT> Resolution<EventT> resolve(
+            List<EventT> history,
+            Predicate<EventT> isRevert,
+            UnaryOperator<@Nullable EventT> target,
+            Function<EventT, @Nullable EventIdT> eventId,
+            Predicate<EventT> knownOutsideHistory) {
         var reverts = new ArrayList<EventT>();
         List<EventT> forward = new ArrayList<>();
         for (var event : history) {
@@ -64,7 +73,8 @@ public final class RevertReplay {
                 } else {
                     canceled.add(id);
                 }
-            } else if (id == null ? !canceledByIdentity.contains(reverted) : !canceled.contains(id)) {
+            } else if ((id == null ? !canceledByIdentity.contains(reverted) : !canceled.contains(id))
+                    && !knownOutsideHistory.test(reverted)) {
                 missing = true;
             }
         }

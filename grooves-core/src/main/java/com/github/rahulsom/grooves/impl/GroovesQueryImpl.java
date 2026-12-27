@@ -29,6 +29,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -332,33 +333,57 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
                 return Optional.of(resolution.events());
             }
 
-            // Import candidates for revert resolution only. Replay still starts with its own history.
-            var inspected = Collections.newSetFromMap(new IdentityHashMap<EventT, Boolean>());
-            var expanded = history;
+            // Other imports can establish that a target exists. Their events affect
+            // replay only when the corresponding merge is eligible.
+            var inspectedIds = new HashSet<EventIdT>();
+            var inspectedEvents = Collections.newSetFromMap(new IdentityHashMap<EventT, Boolean>());
+            Predicate<EventT> uninspectedMerge = event -> {
+                if (eventClassifier.invoke(event) != EventType.Deprecates) {
+                    return false;
+                }
+                var id = eventIdProvider.invoke(event);
+                return id == null ? inspectedEvents.add(event) : inspectedIds.add(id);
+            };
+            var candidates = new ArrayList<>(history);
+            var otherIds = new HashSet<EventIdT>();
+            var otherEvents = Collections.newSetFromMap(new IdentityHashMap<EventT, Boolean>());
             while (resolution.missingTarget()) {
                 var merge = resolution.events().stream()
-                        .filter(event -> eventClassifier.invoke(event) == EventType.Deprecates)
-                        .filter(inspected::add)
-                        .findFirst();
+                        .filter(uninspectedMerge)
+                        .findFirst()
+                        .or(() -> candidates.stream().filter(uninspectedMerge).findFirst());
                 if (merge.isEmpty()) {
                     return Optional.empty();
                 }
-                expanded = addHistory(expanded, merge.get());
-                resolution = resolveReverts(expanded);
+                for (var event : historyBefore(merge.get())) {
+                    var id = eventIdProvider.invoke(event);
+                    if (id == null) {
+                        otherEvents.add(event);
+                    } else {
+                        otherIds.add(id);
+                    }
+                    if (eventClassifier.invoke(event) == EventType.Deprecates) {
+                        candidates.add(event);
+                    }
+                }
+                resolution = resolveReverts(history, event -> {
+                    var id = eventIdProvider.invoke(event);
+                    return id == null ? otherEvents.contains(event) : otherIds.contains(id);
+                });
             }
-
-            var active = Collections.newSetFromMap(new IdentityHashMap<EventT, Boolean>());
-            active.addAll(resolution.events());
-            return Optional.of(
-                    history.stream().filter(active::contains).collect(Collectors.toCollection(ArrayList::new)));
+            return Optional.of(resolution.events());
         }
 
-        private List<EventT> addHistory(List<EventT> history, EventT merge) {
-            var source = histories.computeIfAbsent(merge, marker -> {
+        private List<EventT> historyBefore(EventT merge) {
+            return histories.computeIfAbsent(merge, marker -> {
                 try (var events = eventsProvider.beforeMerge(marker)) {
                     return events.toList();
                 }
             });
+        }
+
+        private List<EventT> addHistory(List<EventT> history, EventT merge) {
+            var source = historyBefore(merge);
             var ids = history.stream().map(eventIdProvider::invoke).collect(Collectors.toSet());
             var identities = Collections.newSetFromMap(new IdentityHashMap<EventT, Boolean>());
             identities.addAll(history);
@@ -406,11 +431,17 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
     }
 
     private RevertReplay.Resolution<EventT> resolveReverts(List<EventT> history) {
+        return resolveReverts(history, ignored -> false);
+    }
+
+    private RevertReplay.Resolution<EventT> resolveReverts(
+            List<EventT> history, Predicate<EventT> knownOutsideHistory) {
         return RevertReplay.resolve(
                 history,
                 event -> eventClassifier.invoke(event) == EventType.Revert,
                 revert -> revertedEventProvider.invoke(Objects.requireNonNull(revert)),
-                eventIdProvider::invoke);
+                eventIdProvider::invoke,
+                knownOutsideHistory);
     }
 
     private EventApplyOutcome tryRunning(SnapshotT snapshot, EventT event, Supplier<EventApplyOutcome> code) {
