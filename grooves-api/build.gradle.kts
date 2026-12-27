@@ -18,6 +18,7 @@ dependencies {
     compileOnly(libs.lombok)
 
     api(libs.rxjava3)
+    implementation(project(":grooves-core"))
     implementation(libs.slf4j.api)
 }
 
