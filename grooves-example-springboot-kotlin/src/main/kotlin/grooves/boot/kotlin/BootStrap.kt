@@ -210,7 +210,7 @@ class BootStrap(
         return e1
     }
 
-    val currDate =
+    val currDate: Calendar =
         Calendar
             .getInstance(TimeZone.getTimeZone("UTC"))
             .also {

@@ -27,6 +27,7 @@ import javax.annotation.PostConstruct;
 import javax.ejb.Singleton;
 import javax.ejb.Startup;
 import javax.inject.Inject;
+import lombok.Setter;
 
 /**
  * Initializes data for app.
@@ -47,41 +48,26 @@ public class BootStrap {
 
     private Date currDate = date("2016-01-01");
 
+    /**
+     * The {@link PatientAccountQuery} to inject.
+     */
+    @Setter
     @Inject
     private PatientAccountQuery patientAccountQuery;
 
+    /**
+     * The {@link PatientHealthQuery} to inject.
+     */
+    @Setter
     @Inject
     private PatientHealthQuery patientHealthQuery;
 
+    /**
+     * The {@link Database} to inject.
+     */
+    @Setter
     @Inject
     private Database database;
-
-    /**
-     * Injects a {@link PatientAccountQuery}.
-     *
-     * @param patientAccountQuery The {@link PatientAccountQuery} to inject.
-     */
-    public void setPatientAccountQuery(PatientAccountQuery patientAccountQuery) {
-        this.patientAccountQuery = patientAccountQuery;
-    }
-
-    /**
-     * Injects a {@link PatientHealthQuery}.
-     *
-     * @param patientHealthQuery The {@link PatientHealthQuery} to inject.
-     */
-    public void setPatientHealthQuery(PatientHealthQuery patientHealthQuery) {
-        this.patientHealthQuery = patientHealthQuery;
-    }
-
-    /**
-     * Sets a database instance.
-     *
-     * @param database the Database to connect to
-     */
-    public void setDatabase(Database database) {
-        this.database = database;
-    }
 
     /**
      * Sets up data for tests.

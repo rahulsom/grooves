@@ -113,7 +113,7 @@ final class IncrementalAggregationFixture {
                         .filter(event -> employeeIds.contains(event.employeeId()))
                         .filter(event -> event.at() > after && event.at() <= through)
                         .sorted(Comparator.comparingInt(EmployeeEvent::at))
-                        .<Change<Employee, Integer>>map(event -> event.type() == EventType.Revert
+                        .map(event -> event.type() == EventType.Revert
                                 ? new Recompute<>(new Employee(event.employeeId()))
                                 : new Delta<>(new Employee(event.employeeId()), event.amount()));
             }
