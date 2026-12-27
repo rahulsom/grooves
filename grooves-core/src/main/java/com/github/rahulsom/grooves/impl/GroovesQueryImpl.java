@@ -275,12 +275,10 @@ public class GroovesQueryImpl<VersionOrTimestampT, SnapshotT, AggregateT, EventT
 
     private Set<EventIdT> revertedMergeMarkers(List<EventT> events, Set<EventIdT> markerIds) {
         final var active = forwardEvents(events);
-        if (active.isEmpty()) {
-            return Set.of();
-        }
-        return markerIds.stream()
-                .filter(id -> !containsEvent(active.get(), id) && containsEvent(events, id))
-                .collect(Collectors.toSet());
+        return active.map(eventTS -> markerIds.stream()
+                        .filter(id -> !containsEvent(eventTS, id) && containsEvent(events, id))
+                        .collect(Collectors.toSet()))
+                .orElseGet(Set::of);
     }
 
     private boolean containsEvent(List<EventT> events, EventIdT id) {

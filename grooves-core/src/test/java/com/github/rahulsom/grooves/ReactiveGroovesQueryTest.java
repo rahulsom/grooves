@@ -297,7 +297,7 @@ class ReactiveGroovesQueryTest {
                         (aggregates, at, snapshot) -> publish(List.of(1)),
                         event -> publish(List.of()),
                         event -> publish(List.of()),
-                        aggregate -> publish(List.of(new ArrayList<Integer>())),
+                        aggregate -> publish(List.of(new ArrayList<>())),
                         (event, snapshot) -> subscriber -> subscriber.onSubscribe(new Flow.Subscription() {
                             @Override
                             public void request(long demand) {
