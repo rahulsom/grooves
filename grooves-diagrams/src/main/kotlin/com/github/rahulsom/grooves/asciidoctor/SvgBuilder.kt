@@ -60,7 +60,7 @@ class SvgBuilder(
         var diff = 0.0
         var lastV = 0.0
 
-        dates.forEach { (k, v1) ->
+        dates.forEach { [k, v1] ->
             var v = v1
             if (v - lastV - diff > 3.0) {
                 diff += v - (lastV + 3.0)
@@ -79,7 +79,7 @@ class SvgBuilder(
 
     private fun toEvent(it: String): Event {
         val m = Regex(" +([-+]) ([^ ]+) ([^ ]+) (.+)").matchEntire(it)!!
-        val (sign, id, date, description) = m.destructured.toList()
+        val [sign, id, date, description] = m.destructured.toList()
         val type = computeEventType(description)
         SimpleDateFormat("yyyy-MM-dd").parse(date)
         val event = Event(counter.getAndIncrement(), id, SimpleDateFormat("yyyy-MM-dd").parse(date), description, type)
@@ -90,7 +90,7 @@ class SvgBuilder(
     }
 
     private fun toAggregate(it: String): Aggregate {
-        val (type, id, description) = it.replaceFirst(Regex("\\|"), "").split(",")
+        val [type, id, description] = it.replaceFirst(Regex("\\|"), "").split(",")
         return Aggregate(counter.getAndIncrement(), type, id, description)
     }
 
