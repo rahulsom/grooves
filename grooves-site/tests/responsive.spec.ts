@@ -44,7 +44,7 @@ test.describe("Responsive Behavior Tests", () => {
   test("should adapt button layout on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
 
-    const buttons = page.locator("#intro .btn, #intro .btn-group");
+    const buttons = page.locator("#intro .btn");
 
     // Buttons should be visible and properly spaced on mobile
     for (const button of await buttons.all()) {
@@ -93,33 +93,6 @@ test.describe("Responsive Behavior Tests", () => {
       for (const heading of await headings.all()) {
         await expect(heading).toBeVisible();
       }
-    }
-  });
-
-  test("should handle dropdown on mobile devices", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-
-    // Wait for dropdown to be populated
-    await page.waitForFunction(() => {
-      const dropdown = document.getElementById("versions");
-      return dropdown && dropdown.children.length > 0;
-    });
-
-    const docButton = page.locator("#dropdownMenuLink");
-    const dropdown = page.locator("#versions");
-
-    // Should be able to open dropdown on mobile
-    await docButton.click();
-    await expect(dropdown).toBeVisible();
-
-    // Dropdown should not overflow viewport
-    const dropdownBox = await dropdown.boundingBox();
-    const viewportSize = page.viewportSize();
-
-    if (dropdownBox && viewportSize) {
-      expect(dropdownBox.x + dropdownBox.width).toBeLessThanOrEqual(
-        viewportSize.width
-      );
     }
   });
 
@@ -172,9 +145,7 @@ test.describe("Responsive Behavior Tests", () => {
       await page.setViewportSize(viewport);
 
       // Check that all visible interactive elements are focusable
-      const interactiveElements = page.locator("a, button").filter({
-        hasNot: page.locator(".dropdown-menu:not(.show) .dropdown-item"),
-      });
+      const interactiveElements = page.locator("a, button");
 
       for (const element of await interactiveElements.all()) {
         // Skip hidden elements
