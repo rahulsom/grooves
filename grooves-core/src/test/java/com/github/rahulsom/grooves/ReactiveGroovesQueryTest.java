@@ -3,11 +3,13 @@ package com.github.rahulsom.grooves;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.github.rahulsom.grooves.functions.EventHandler;
 import com.github.rahulsom.grooves.functions.ExceptionHandler;
 import com.github.rahulsom.grooves.rx.ReactiveEventsProvider;
 import com.github.rahulsom.grooves.rx.ReactiveSnapshotProvider;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -28,28 +30,62 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ReactiveGroovesQueryTest {
 
     @Test
-    void sharesReplayConfigurationAcrossBlockingAndReactiveQueries() throws Exception {
-        var configuration = builder()
+    void shouldNameMissingReactiveProvidersAndCallbackAlternatives() {
+        var queryBuilder = ReactiveGroovesQueryBuilder.builder().build();
+        var failure = assertThrows(IllegalStateException.class, queryBuilder::toQuery);
+
+        assertThat(failure).hasMessage("snapshotProvider is not set");
+        assertThat(Arrays.stream(failure.getSuppressed()).map(Throwable::getMessage))
+                .containsExactly(
+                        "emptySnapshotProvider or blockingEmptySnapshotProvider is not set",
+                        "eventsProvider is not set",
+                        "exceptionHandler is not set",
+                        "eventHandler or blockingEventHandler is not set",
+                        "eventClassifier is not set",
+                        "applyMoreEventsPredicate is not set",
+                        "deprecator is not set",
+                        "eventVersionProvider is not set",
+                        "snapshotVersionSetter is not set",
+                        "deprecatedByProvider is not set",
+                        "revertedEventProvider is not set",
+                        "eventIdProvider is not set");
+    }
+
+    @Test
+    void blockingAndReactiveQueriesAcceptTheSameSynchronousEventHandler() throws Exception {
+        EventHandler<Integer, List<Integer>> applyEvent = (event, snapshot) -> {
+            snapshot.add(event * 10);
+            return EventApplyOutcome.CONTINUE;
+        };
+        var blocking = GroovesQueryBuilder.<String, Integer, List<Integer>, Integer, Integer>builder()
                 .snapshotProvider((aggregate, at) -> null)
+                .emptySnapshotProvider(aggregate -> new ArrayList<>())
                 .eventsProvider((aggregates, at, snapshot) -> Stream.of(1, 2))
+                .applyMoreEventsPredicate(snapshot -> true)
+                .deprecator((snapshot, event) -> {})
+                .exceptionHandler((error, snapshot, event) -> EventApplyOutcome.CONTINUE)
+                .eventHandler(applyEvent)
+                .eventClassifier(event -> EventType.Normal)
+                .eventVersionProvider(event -> event)
+                .snapshotVersionSetter((snapshot, version) -> {})
                 .deprecatedByProvider(event -> new DeprecatedByResult<>("target", 2))
                 .revertedEventProvider(event -> event)
-                .eventHandler((event, snapshot) -> {
-                    snapshot.add(event * 10);
-                    return EventApplyOutcome.CONTINUE;
-                })
+                .eventIdProvider(event -> event)
+                .build()
+                .toQuery();
+        var reactive = builder()
+                .blockingEventHandler(applyEvent)
                 .eventClassifier(event -> EventType.Normal)
-                .build();
-
-        var blockingSnapshot = configuration.toQuery().computeSnapshot("aggregate", 2);
-        var reactive = configuration.toReactiveQuery(
-                (aggregate, at) -> publish(List.of()),
-                (aggregates, at, snapshot) -> publish(List.of(1, 2)),
-                event -> publish(List.of()),
-                event -> publish(List.of()));
+                .snapshotProvider((aggregate, at) -> publish(List.of()))
+                .eventsProvider((aggregates, at, snapshot) -> publish(List.of(1, 2)))
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of()))
+                .build()
+                .toQuery();
         var subscriber = subscribe(reactive.computeSnapshot("aggregate", 2));
         subscriber.subscription().request(1);
 
+        var blockingSnapshot = blocking.computeSnapshot("aggregate", 2);
         assertThat(blockingSnapshot).containsExactly(10, 20);
         assertThat(subscriber.result.get(5, TimeUnit.SECONDS)).containsExactly(blockingSnapshot);
     }
@@ -58,15 +94,15 @@ class ReactiveGroovesQueryTest {
     void computesOneSnapshotPerSubscriptionAfterDemand() throws Exception {
         var loads = new AtomicInteger();
         var result = builder()
+                .snapshotProvider((aggregate, at) -> {
+                    loads.incrementAndGet();
+                    return publish(List.of());
+                })
+                .eventsProvider((aggregates, at, snapshot) -> publish(List.of(1, 2, 3)))
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of(2)))
                 .build()
-                .toReactiveQuery(
-                        (aggregate, at) -> {
-                            loads.incrementAndGet();
-                            return publish(List.of());
-                        },
-                        (aggregates, at, snapshot) -> publish(List.of(1, 2, 3)),
-                        event -> publish(List.of()),
-                        event -> publish(List.of(2)))
+                .toQuery()
                 .computeSnapshot("aggregate", 3);
 
         var first = subscribe(result);
@@ -119,12 +155,12 @@ class ReactiveGroovesQueryTest {
             }
         };
         var reactive = builder()
+                .snapshotProvider((aggregate, at) -> publish(List.of(new ArrayList<>(List.of(10)))))
+                .eventsProvider(events)
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of()))
                 .build()
-                .toReactiveQuery(
-                        (aggregate, at) -> publish(List.of(new ArrayList<>(List.of(10)))),
-                        events,
-                        event -> publish(List.of()),
-                        event -> publish(List.of()));
+                .toQuery();
 
         var subscriber = subscribe(reactive.computeSnapshot("aggregate", 2));
         subscriber.subscription().request(1);
@@ -141,25 +177,25 @@ class ReactiveGroovesQueryTest {
     void replaysFromScratchWhenARevertTargetsACachedEvent() throws Exception {
         var loads = new ArrayList<List<Integer>>();
         var result = builder()
-                .build()
-                .toReactiveQuery(
-                        new ReactiveSnapshotProvider<>() {
-                            @Override
-                            public Flow.Publisher<List<Integer>> invoke(String aggregate, Integer at) {
-                                return publish(List.of(new ArrayList<>(List.of(1, 2))));
-                            }
+                .snapshotProvider(new ReactiveSnapshotProvider<>() {
+                    @Override
+                    public Flow.Publisher<List<Integer>> invoke(String aggregate, Integer at) {
+                        return publish(List.of(new ArrayList<>(List.of(1, 2))));
+                    }
 
-                            @Override
-                            public boolean hasMergeFreePrefix(List<Integer> snapshot) {
-                                return true;
-                            }
-                        },
-                        (aggregates, at, snapshot) -> {
-                            loads.add(List.copyOf(snapshot));
-                            return publish(snapshot.isEmpty() ? List.of(1, 2, 3) : List.of(3));
-                        },
-                        event -> publish(List.of()),
-                        event -> publish(List.of(2)))
+                    @Override
+                    public boolean hasMergeFreePrefix(List<Integer> snapshot) {
+                        return true;
+                    }
+                })
+                .eventsProvider((aggregates, at, snapshot) -> {
+                    loads.add(List.copyOf(snapshot));
+                    return publish(snapshot.isEmpty() ? List.of(1, 2, 3) : List.of(3));
+                })
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of(2)))
+                .build()
+                .toQuery()
                 .computeSnapshot("aggregate", 3);
 
         var subscriber = subscribe(result);
@@ -173,12 +209,12 @@ class ReactiveGroovesQueryTest {
     void publishesRedirectFromAsynchronouslyLoadedCounterpart() throws Exception {
         var result = builder()
                 .eventClassifier(event -> event == 3 ? EventType.DeprecatedBy : EventType.Deprecates)
+                .snapshotProvider((aggregate, at) -> publish(List.of()))
+                .eventsProvider((aggregates, at, snapshot) -> publish(List.of(aggregates.contains("target") ? 4 : 3)))
+                .deprecatedByProvider(event -> publish(List.of(new DeprecatedByResult<>("target", 4))))
+                .revertedEventProvider(event -> publish(List.of()))
                 .build()
-                .toReactiveQuery(
-                        (aggregate, at) -> publish(List.of()),
-                        (aggregates, at, snapshot) -> publish(List.of(aggregates.contains("target") ? 4 : 3)),
-                        event -> publish(List.of(new DeprecatedByResult<>("target", 4))),
-                        event -> publish(List.of()))
+                .toQuery()
                 .computeSnapshot("source", 3, false);
 
         var subscriber = subscribe(result);
@@ -192,9 +228,8 @@ class ReactiveGroovesQueryTest {
     void propagatesTheProviderFailure() {
         var failure = new IOException("event history unavailable");
         var result = builder()
-                .build()
-                .toReactiveQuery(
-                        (aggregate, at) -> publish(List.of()),
+                .snapshotProvider((aggregate, at) -> publish(List.of()))
+                .eventsProvider(
                         (aggregates, at, snapshot) -> subscriber -> subscriber.onSubscribe(new Flow.Subscription() {
                             @Override
                             public void request(long demand) {
@@ -205,9 +240,11 @@ class ReactiveGroovesQueryTest {
                             public void cancel() {
                                 // This test publisher terminates as soon as it signals the failure.
                             }
-                        }),
-                        event -> publish(List.of()),
-                        event -> publish(List.of()))
+                        }))
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of()))
+                .build()
+                .toQuery()
                 .computeSnapshot("aggregate", 3);
 
         var subscriber = subscribe(result);
@@ -221,14 +258,14 @@ class ReactiveGroovesQueryTest {
     void signalsAnErrorThrownByAProviderFactory() {
         var failure = new AssertionError("snapshot lookup failed");
         var reactive = builder()
+                .snapshotProvider((aggregate, at) -> {
+                    throw failure;
+                })
+                .eventsProvider((aggregates, at, snapshot) -> publish(List.of()))
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of()))
                 .build()
-                .toReactiveQuery(
-                        (aggregate, at) -> {
-                            throw failure;
-                        },
-                        (aggregates, at, snapshot) -> publish(List.of()),
-                        event -> publish(List.of()),
-                        event -> publish(List.of()));
+                .toQuery();
 
         var subscriber = subscribe(reactive.computeSnapshot("aggregate", 1));
         subscriber.subscription().request(1);
@@ -241,15 +278,15 @@ class ReactiveGroovesQueryTest {
     void signalsAnErrorThrownByAReplayCallback() {
         var failure = new AssertionError("event application failed");
         var reactive = builder()
-                .eventHandler((event, snapshot) -> {
+                .blockingEventHandler((event, snapshot) -> {
                     throw failure;
                 })
+                .snapshotProvider((aggregate, at) -> publish(List.of()))
+                .eventsProvider((aggregates, at, snapshot) -> publish(List.of(1)))
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of()))
                 .build()
-                .toReactiveQuery(
-                        (aggregate, at) -> publish(List.of()),
-                        (aggregates, at, snapshot) -> publish(List.of(1)),
-                        event -> publish(List.of()),
-                        event -> publish(List.of()));
+                .toQuery();
 
         var subscriber = subscribe(reactive.computeSnapshot("aggregate", 1));
         subscriber.subscription().request(1);
@@ -291,24 +328,24 @@ class ReactiveGroovesQueryTest {
             Throwable failure, ExceptionHandler<List<Integer>, Integer> recover) {
         return builder()
                 .exceptionHandler(recover)
-                .build()
-                .toReactiveQuery(
-                        (aggregate, at) -> publish(List.of()),
-                        (aggregates, at, snapshot) -> publish(List.of(1)),
-                        event -> publish(List.of()),
-                        event -> publish(List.of()),
-                        aggregate -> publish(List.of(new ArrayList<>())),
-                        (event, snapshot) -> subscriber -> subscriber.onSubscribe(new Flow.Subscription() {
-                            @Override
-                            public void request(long demand) {
-                                Thread.startVirtualThread(() -> subscriber.onError(failure));
-                            }
+                .snapshotProvider((aggregate, at) -> publish(List.of()))
+                .eventsProvider((aggregates, at, snapshot) -> publish(List.of(1)))
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of()))
+                .emptySnapshotProvider(aggregate -> publish(List.of(new ArrayList<>())))
+                .eventHandler((event, snapshot) -> subscriber -> subscriber.onSubscribe(new Flow.Subscription() {
+                    @Override
+                    public void request(long demand) {
+                        Thread.startVirtualThread(() -> subscriber.onError(failure));
+                    }
 
-                            @Override
-                            public void cancel() {
-                                // This test publisher emits a terminal error.
-                            }
-                        }));
+                    @Override
+                    public void cancel() {
+                        // This test publisher emits a terminal error.
+                    }
+                }))
+                .build()
+                .toQuery();
     }
 
     @Test
@@ -316,9 +353,8 @@ class ReactiveGroovesQueryTest {
         var requested = new CompletableFuture<Void>();
         var cancelled = new CompletableFuture<Void>();
         var result = builder()
-                .build()
-                .toReactiveQuery(
-                        (aggregate, at) -> publish(List.of()),
+                .snapshotProvider((aggregate, at) -> publish(List.of()))
+                .eventsProvider(
                         (aggregates, at, snapshot) -> subscriber -> subscriber.onSubscribe(new Flow.Subscription() {
                             @Override
                             public void request(long demand) {
@@ -329,9 +365,11 @@ class ReactiveGroovesQueryTest {
                             public void cancel() {
                                 cancelled.complete(null);
                             }
-                        }),
-                        event -> publish(List.of()),
-                        event -> publish(List.of()))
+                        }))
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of()))
+                .build()
+                .toQuery()
                 .computeSnapshot("aggregate", 3);
 
         var subscriber = subscribe(result);
@@ -347,15 +385,15 @@ class ReactiveGroovesQueryTest {
     void rejectsInvalidDemandWithoutLoadingData() {
         var loads = new AtomicInteger();
         var result = builder()
+                .snapshotProvider((aggregate, at) -> {
+                    loads.incrementAndGet();
+                    return publish(List.of());
+                })
+                .eventsProvider((aggregates, at, snapshot) -> publish(List.of()))
+                .deprecatedByProvider(event -> publish(List.of()))
+                .revertedEventProvider(event -> publish(List.of()))
                 .build()
-                .toReactiveQuery(
-                        (aggregate, at) -> {
-                            loads.incrementAndGet();
-                            return publish(List.of());
-                        },
-                        (aggregates, at, snapshot) -> publish(List.of()),
-                        event -> publish(List.of()),
-                        event -> publish(List.of()))
+                .toQuery()
                 .computeSnapshot("aggregate", 3);
 
         var subscriber = subscribe(result);
@@ -366,14 +404,15 @@ class ReactiveGroovesQueryTest {
         assertThat(loads.get()).isZero();
     }
 
-    private static GroovesQueryBuilder.GroovesQueryBuilderBuilder<String, Integer, List<Integer>, Integer, Integer>
+    private static ReactiveGroovesQueryBuilder.ReactiveGroovesQueryBuilderBuilder<
+                    String, Integer, List<Integer>, Integer, Integer>
             builder() {
-        return GroovesQueryBuilder.<String, Integer, List<Integer>, Integer, Integer>builder()
-                .emptySnapshotProvider(aggregate -> new ArrayList<>())
+        return ReactiveGroovesQueryBuilder.<String, Integer, List<Integer>, Integer, Integer>builder()
+                .blockingEmptySnapshotProvider(aggregate -> new ArrayList<>())
                 .applyMoreEventsPredicate(snapshot -> true)
                 .deprecator((snapshot, event) -> {})
                 .exceptionHandler((error, snapshot, event) -> EventApplyOutcome.CONTINUE)
-                .eventHandler((event, snapshot) -> {
+                .blockingEventHandler((event, snapshot) -> {
                     snapshot.add(event);
                     return EventApplyOutcome.CONTINUE;
                 })

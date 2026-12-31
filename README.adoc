@@ -35,11 +35,15 @@ Run `./gradlew :grooves-core:tlc` to check the TLA+ model on its own.
 
 ==== Reactive snapshot queries
 
-Configure the replay callbacks on `GroovesQueryBuilder` and call `build()`.
-For a blocking query, configure the blocking providers on the builder and call
-`toQuery()`. For a reactive query, pass the four `java.util.concurrent.Flow` providers
-from `com.github.rahulsom.grooves.rx` to `toReactiveQuery(...)`. Both methods can use
-the same built configuration.
+For a blocking query, configure `GroovesQueryBuilder` and call `build().toQuery()`.
+For a reactive query, configure `ReactiveGroovesQueryBuilder` and call
+`build().toQuery()`. The reactive builder's `snapshotProvider`,
+`eventsProvider`, `deprecatedByProvider`, and `revertedEventProvider` setters
+accept providers that return `java.util.concurrent.Flow.Publisher`.
+
+The reactive builder's `emptySnapshotProvider` and `eventHandler` publishers
+must each emit one value and complete. Use `blockingEmptySnapshotProvider` or
+`blockingEventHandler` to provide a synchronous fallback for either operation.
 
 An empty snapshot publisher means there is no cached snapshot. The event publisher
 must emit the complete requested range in replay order and then complete.

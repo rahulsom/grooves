@@ -7,7 +7,7 @@ import static org.reactivestreams.FlowAdapters.toPublisher;
 import com.github.rahulsom.grooves.DeprecatedByResult;
 import com.github.rahulsom.grooves.EventApplyOutcome;
 import com.github.rahulsom.grooves.EventType;
-import com.github.rahulsom.grooves.GroovesQueryBuilder;
+import com.github.rahulsom.grooves.ReactiveGroovesQueryBuilder;
 import com.github.rahulsom.grooves.api.events.BaseEvent;
 import com.github.rahulsom.grooves.api.events.DeprecatedBy;
 import com.github.rahulsom.grooves.api.events.Deprecates;
@@ -149,7 +149,7 @@ public final class CoreQueryAdapter {
         }
 
         Flow.Publisher<SnapshotT> compute(AggregateT aggregate) {
-            return GroovesQueryBuilder.<AggregateT, Optional<EventT>, SnapshotT, EventT, Object>builder()
+            return ReactiveGroovesQueryBuilder.<AggregateT, Optional<EventT>, SnapshotT, EventT, Object>builder()
                     .eventClassifier(this::classify)
                     .eventIdProvider(this::eventId)
                     .eventVersionProvider(Optional::of)
@@ -160,15 +160,16 @@ public final class CoreQueryAdapter {
                     })
                     .deprecator((snapshot, event) -> query.addToDeprecates(
                             snapshot, Objects.requireNonNull(merges.get(event)).aggregate()))
-                    .build()
-                    .toReactiveQuery(
-                            this,
-                            this,
-                            this::counterpart,
+                    .snapshotProvider(this)
+                    .eventsProvider(this)
+                    .deprecatedByProvider(this::counterpart)
+                    .revertedEventProvider(
                             revert -> toFlowPublisher(Maybe.fromSupplier(() -> eventsById.get(revertedEventId(revert)))
-                                    .toFlowable()),
-                            this::emptySnapshot,
-                            this::apply)
+                                    .toFlowable()))
+                    .emptySnapshotProvider(this::emptySnapshot)
+                    .eventHandler(this::apply)
+                    .build()
+                    .toQuery()
                     .computeSnapshot(aggregate, Optional.empty());
         }
 
