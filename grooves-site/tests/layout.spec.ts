@@ -5,14 +5,18 @@ test.describe("Basic Layout Tests", () => {
     await page.goto("/");
   });
 
-  test("should display the full Grooves wordmark as the main heading", async ({ page }) => {
+  test("should display the full Grooves wordmark as the main heading", async ({
+    page,
+  }) => {
     const logo = page
       .getByRole("heading", { level: 1, name: "Grooves" })
       .getByRole("img");
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute("src", "grooves-wordmark.svg");
     await expect
-      .poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .poll(() =>
+        logo.evaluate((image: HTMLImageElement) => image.naturalWidth)
+      )
       .toBeGreaterThan(0);
   });
 

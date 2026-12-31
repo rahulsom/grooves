@@ -49,7 +49,10 @@ test.describe("Visual Regression Tests", () => {
     // Wait for Font Awesome to load
     await page.waitForFunction(() => {
       const icons = document.querySelectorAll(".fa");
-      return icons.length > 0 && getComputedStyle(icons[0], ":before").content !== "none";
+      return (
+        icons.length > 0 &&
+        getComputedStyle(icons[0], ":before").content !== "none"
+      );
     });
   });
 });
