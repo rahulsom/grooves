@@ -12,7 +12,6 @@ errorprone-plugin = "5.2.0"
 flyway = "13.14.0"
 formal-gradle = "0.1.0-rc.5"
 freefair-aspectj = "9.8.3"
-git-publish = "6.0.0"
 google-autoservice = "1.1.1"
 google-compiletesting = "0.24.0"
 google-guice = "7.0.0"
@@ -123,7 +122,6 @@ asciidoctor-jvm = { id = "org.asciidoctor.jvm", version.ref = "asciidoctor" }
 errorprone = { id = "net.ltgt.errorprone", version.ref = "errorprone-plugin" }
 flyway = { id = "org.flywaydb.flyway", version.ref = "flyway" }
 formal-tlaplus = { id = "io.github.rahulsom.formal.tlaplus", version.ref = "formal-gradle" }
-git-publish = { id = "org.ajoberstar.git-publish", version.ref = "git-publish" }
 jooq = { id = "nu.studer.jooq", version.ref = "jooq" }
 kotlin-allopen = { id = "org.jetbrains.kotlin.plugin.allopen", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

@@ -149,4 +149,19 @@ Add `@NullMarked` to each new Java package's `package-info.java` and use
 == Releasing
 
 * Tag to release. A GitHub action should take care of publishing.
-  Remember to update `grooves-site/src/versions.json` with the correct list of supported versions.
+
+== Publishing the site
+
+The Build workflow deploys the landing page and current manual to GitHub Pages
+from `main`. It runs on pushes and can also be dispatched manually from `main`.
+Set the repository's Pages source under *Settings → Pages* to *GitHub Actions*.
+
+Run these commands from the repository root to assemble the site locally.
+
+[source,shell]
+----
+(cd grooves-site && ./npmw ci && ./npmw run build)
+./gradlew :grooves-docs:asciidoctor -PmanualOutput="$PWD/grooves-site/dist/manual/current"
+----
+
+The complete site is in `grooves-site/dist`.

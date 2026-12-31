@@ -4,7 +4,6 @@ import org.asciidoctor.gradle.model5.jvm.toolchains.AsciidoctorjToolchain
 
 plugins {
     base
-    alias(libs.plugins.git.publish)
     alias(libs.plugins.asciidoctor.jvm)
 }
 
@@ -14,10 +13,8 @@ repositories {
 
 project.version = rootProject.version.toString()
 
-// Render historical sources with the maintained documentation toolchain.
-val manualRoot = file(providers.gradleProperty("manualRoot").getOrElse(rootDir.absolutePath))
-val manualSource = file(providers.gradleProperty("manualSource").getOrElse("src/docs/asciidoc"))
-val manualVersion = providers.gradleProperty("manualVersion").getOrElse(project.version.toString())
+val manualSource = file("src/docs/asciidoc")
+val manualVersion = project.version.toString()
 val springAsciidoctor = libs.spring.asciidoctor.get()
 val groovesDiagrams = dependencies.project(path = ":grooves-diagrams")
 
@@ -36,12 +33,11 @@ val manual =
             sources("index.adoc")
             resources { include("*.css") }
             attributes {
-                addAll(
+                replaceAll(
                     mapOf(
-                        "sourcedir" to manualRoot.absolutePath,
+                        "sourcedir" to rootDir.absolutePath,
                         "includedir" to manualSource.absolutePath,
                         "gradle-project-version" to manualVersion,
-                        "revnumber" to manualVersion,
                         "toc" to "left",
                         "icons" to "font",
                         "stylesheet" to "grooves.css",
@@ -55,82 +51,26 @@ val manual =
 
 val renderManual =
     tasks.named<AsciidoctorTask>(manual.get().taskNameFor("html")) {
-        val generated = outputDir
-        // The publication directory is reused when rendering different versions.
-        doFirst {
-            val directory = generated.get().asFile
-            check(directory.deleteRecursively()) { "Could not clear generated manual directory $directory" }
-        }
+        inputs.dir(manualSource).withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.property("manualVersion", manualVersion)
     }
-val renderedManual = renderManual.flatMap { it.outputDir }
+val manualOutput =
+    providers
+        .gradleProperty("manualOutput")
+        .map { file(it) }
+        .orElse(layout.buildDirectory.dir("manual").map { it.asFile })
 
-val exportManual =
-    providers.gradleProperty("manualOutput").orNull?.let { output ->
-        tasks.register<Sync>("exportManual") {
-            description = "Exports the rendered manual to a specified directory."
-            dependsOn(renderManual)
-            from(renderedManual)
-            into(file(output))
-        }
-    }
-
-tasks.register("asciidoctor") {
+tasks.register<Sync>("asciidoctor") {
     group = "documentation"
     description = "Renders the HTML manual."
-    dependsOn(exportManual ?: renderManual)
-}
-
-gitPublish {
-    repoUri.set("https://github.com/rahulsom/grooves.git")
-    branch.set("gh-pages")
-    username = System.getenv("GITHUB_ACTOR")
-    password = System.getenv("GITHUB_TOKEN")
-    contents {
-        from(renderedManual) {
-            into("manual/$version")
-        }
-        if (System.getenv("GITHUB_REF_NAME") == "main" || System.getenv("BRANCH_NAME") == "main") {
-            from(renderedManual) {
-                into("manual/current")
-            }
-            from(rootProject.file("grooves-site/dist")) {
-                into(".")
-            }
-        }
+    dependsOn(renderManual)
+    from(renderManual.flatMap { it.outputDir })
+    from(rootProject.layout.projectDirectory.dir("grooves-site/public")) {
+        include("favicon.svg", "grooves-wordmark.svg")
     }
-    preserve {
-        include("**")
-    }
+    into(manualOutput)
 }
-
-tasks.register("configureGit") {
-    group = "publishing"
-    description = "Configures Git user for GitHub Actions"
-    doFirst {
-        // Set git user.name and user.email in GitHub Actions environment
-        if (System.getenv("GITHUB_ACTIONS") == "true") {
-            val execResult1 =
-                ProcessBuilder("git", "config", "--global", "user.name", "GitHub Actions")
-                    .start()
-                    .waitFor()
-            val execResult2 =
-                ProcessBuilder("git", "config", "--global", "user.email", "actions@github.com")
-                    .start()
-                    .waitFor()
-
-            if (execResult1 != 0 || execResult2 != 0) {
-                println("Warning: Failed to set git config for GitHub Actions")
-            }
-        }
-    }
-}
-
-tasks.named("gitPublishCopy") {
-    dependsOn("configureGit", renderManual, ":grooves-site:build")
-}
-
-tasks.named("gitPublishPush") { dependsOn(renderManual) }
 
 tasks.named("check").configure {
-    dependsOn(renderManual)
+    dependsOn("asciidoctor")
 }

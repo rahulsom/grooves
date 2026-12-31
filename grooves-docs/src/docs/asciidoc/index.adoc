@@ -1,14 +1,12 @@
 = Grooves
 :stem:
 :nofooter:
+:notitle:
 :linkcss:
 :docinfo: shared
 :includedir: .
 
-Formerly, _Groovy + Event Sourcing_.
-Now, _Grooves_ is just a name.
-It supports Event Sourcing on many JVM languages.
-Examples and tests are included in java, kotlin, and of course, groovy.
+A library for event sourcing in Java, Kotlin, and other JVM languages.
 
 include::{includedir}/intro.adoc[leveloffset=1]
 

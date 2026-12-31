@@ -16,12 +16,14 @@ tasks.register<Exec>("build") {
     workingDir = file(".")
 
     inputs.dir("src")
+    inputs.dir("public")
+    inputs.files("index.html", "package.json", "package-lock.json", "vite.config.js")
     outputs.dir("dist")
 
     dependsOn("npmInstall")
 }
 
-tasks.register("clean") {
+tasks.register<Delete>("clean") {
     group = "build"
     description = "Cleans the site distribution"
     delete("dist")

@@ -5,9 +5,15 @@ test.describe("Basic Layout Tests", () => {
     await page.goto("/");
   });
 
-  test("should display the main title", async ({ page }) => {
-    await expect(page.locator("h1")).toHaveText("Grooves");
-    await expect(page.locator("h1")).toHaveClass(/display-3/);
+  test("should display the full Grooves wordmark as the main heading", async ({ page }) => {
+    const logo = page
+      .getByRole("heading", { level: 1, name: "Grooves" })
+      .getByRole("img");
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute("src", "grooves-wordmark.svg");
+    await expect
+      .poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
   });
 
   test("should display the subtitle", async ({ page }) => {
@@ -39,10 +45,9 @@ test.describe("Basic Layout Tests", () => {
   });
 
   test("should have all three main buttons", async ({ page }) => {
-    // Documentation button (as dropdown toggle)
-    const docButton = page.locator("#dropdownMenuLink");
-    await expect(docButton).toBeVisible();
-    await expect(docButton).toContainText("Documentation");
+    const docs = page.getByRole("link", { name: "Documentation" });
+    await expect(docs).toBeVisible();
+    await expect(docs).toHaveAttribute("href", "manual/current/");
 
     // Source button
     const sourceButton = page.locator(
@@ -61,7 +66,9 @@ test.describe("Basic Layout Tests", () => {
 
   test("should have Font Awesome icons in buttons", async ({ page }) => {
     // Check for Font Awesome icons
-    await expect(page.locator("#dropdownMenuLink .fa-book")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Documentation" }).locator(".fa-book")
+    ).toBeVisible();
     await expect(
       page.locator('a[href*="github.com/rahulsom/grooves"] .fa-github')
     ).toBeVisible();
