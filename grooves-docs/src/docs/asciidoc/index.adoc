@@ -6,8 +6,6 @@
 :docinfo: shared
 :includedir: .
 
-A library for event sourcing in Java, Kotlin, and other JVM languages.
-
 include::{includedir}/intro.adoc[leveloffset=1]
 
 include::{includedir}/hurdles.adoc[leveloffset=1]
