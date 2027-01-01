@@ -35,4 +35,140 @@
     .grooves-masthead img {
         transform: rotate(-1.5deg);
     }
+
+    .callout-preview {
+        position: fixed;
+        z-index: 1000;
+        width: max-content;
+        max-width: min(28rem, calc(100vw - 1rem));
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.25rem;
+        background: #292929;
+        color: white;
+        font-size: 0.875rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    pre .conum[tabindex] {
+        cursor: help;
+    }
+
+    pre .conum:focus-visible {
+        outline: 2px solid #2156a5;
+        outline-offset: 2px;
+    }
 </style>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const preview = document.createElement("div");
+        preview.className = "callout-preview";
+        preview.hidden = true;
+        preview.setAttribute("aria-hidden", "true");
+        document.body.append(preview);
+
+        let hoveredCallout;
+        let focusedCallout;
+        let descriptionCount = 0;
+
+        function updatePreview() {
+            const callout = hoveredCallout ?? focusedCallout;
+            if (callout) preview.textContent = callout.description;
+            positionPreview();
+        }
+
+        function positionPreview() {
+            const callout = hoveredCallout ?? focusedCallout;
+            if (!callout) {
+                preview.hidden = true;
+                return;
+            }
+
+            const { marker, codeBlock } = callout;
+            const markerBounds = marker.getBoundingClientRect();
+            const codeBounds = codeBlock.getBoundingClientRect();
+            const codeLeft = codeBounds.left + codeBlock.clientLeft;
+            const codeTop = codeBounds.top + codeBlock.clientTop;
+            const viewport = document.documentElement;
+            const visibleLeft = Math.max(0, codeLeft, markerBounds.left);
+            const visibleRight = Math.min(viewport.clientWidth, codeLeft + codeBlock.clientWidth, markerBounds.right);
+            const visibleTop = Math.max(0, codeTop, markerBounds.top);
+            const visibleBottom = Math.min(viewport.clientHeight, codeTop + codeBlock.clientHeight, markerBounds.bottom);
+            preview.hidden = visibleLeft >= visibleRight || visibleTop >= visibleBottom;
+            if (preview.hidden) return;
+
+            const margin = 8;
+            const left = Math.min(visibleLeft, viewport.clientWidth - preview.offsetWidth - margin);
+            const top = visibleBottom + preview.offsetHeight <= viewport.clientHeight - margin
+                ? visibleBottom
+                : visibleTop - preview.offsetHeight;
+            preview.style.left = `${Math.max(margin, left)}px`;
+            preview.style.top = `${Math.max(margin, top)}px`;
+        }
+
+        // Pair each listing with its own callout list before the language switcher moves them.
+        for (const listing of document.querySelectorAll(".listingblock")) {
+            const callouts = listing.nextElementSibling;
+            if (!callouts?.matches(".colist")) continue;
+
+            const descriptions = new Map();
+            for (const row of callouts.querySelectorAll("tr")) {
+                const number = row.cells[0]?.querySelector(".conum")?.dataset.value;
+                const description = row.cells[1];
+                if (number && description) {
+                    description.id ||= `callout-description-${++descriptionCount}`;
+                    descriptions.set(number, description);
+                }
+            }
+
+            for (const marker of listing.querySelectorAll("pre .conum[data-value]")) {
+                const description = descriptions.get(marker.dataset.value);
+                if (!description) continue;
+
+                marker.tabIndex = 0;
+                marker.setAttribute("role", "img");
+                marker.setAttribute("aria-label", `Callout ${marker.dataset.value}`);
+                marker.setAttribute("aria-describedby", description.id);
+                const callout = {
+                    marker,
+                    codeBlock: marker.closest("pre"),
+                    description: description.textContent.replace(/\s+/g, " ").trim(),
+                };
+                marker.addEventListener("mouseenter", () => {
+                    hoveredCallout = callout;
+                    updatePreview();
+                });
+                marker.addEventListener("focus", () => {
+                    focusedCallout = callout;
+                    updatePreview();
+                });
+                marker.addEventListener("mouseleave", (event) => {
+                    if (hoveredCallout === callout && event.relatedTarget !== preview) {
+                        hoveredCallout = null;
+                        updatePreview();
+                    }
+                });
+                marker.addEventListener("blur", () => {
+                    focusedCallout = null;
+                    updatePreview();
+                });
+            }
+        }
+
+        preview.addEventListener("mouseleave", (event) => {
+            if (hoveredCallout && event.relatedTarget !== hoveredCallout.marker) {
+                hoveredCallout = null;
+                updatePreview();
+            }
+        });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+                hoveredCallout = null;
+                focusedCallout = null;
+                updatePreview();
+            }
+        });
+        window.addEventListener("scroll", positionPreview, true);
+        window.addEventListener("resize", positionPreview);
+    });
+</script>
