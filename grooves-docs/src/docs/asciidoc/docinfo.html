@@ -35,4 +35,113 @@
     .grooves-masthead img {
         transform: rotate(-1.5deg);
     }
+
+    .callout-preview {
+        position: fixed;
+        z-index: 1000;
+        width: max-content;
+        max-width: min(28rem, calc(100vw - 1rem));
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.25rem;
+        background: #292929;
+        color: white;
+        font-size: 0.875rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    pre .conum[tabindex] {
+        cursor: help;
+    }
+
+    pre .conum:focus-visible {
+        outline: 2px solid #2156a5;
+        outline-offset: 2px;
+    }
 </style>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const preview = document.createElement("div");
+        preview.className = "callout-preview";
+        preview.hidden = true;
+        preview.setAttribute("aria-hidden", "true");
+        document.body.append(preview);
+
+        let activeMarker;
+        let descriptionCount = 0;
+
+        function showPreview(marker, description) {
+            activeMarker = marker;
+            preview.textContent = description.textContent.replace(/\s+/g, " ").trim();
+            preview.hidden = false;
+            positionPreview();
+        }
+
+        function positionPreview() {
+            if (!activeMarker) return;
+
+            const markerBounds = activeMarker.getBoundingClientRect();
+            if (!markerBounds.width || markerBounds.bottom <= 0 || markerBounds.top >= window.innerHeight) {
+                hidePreview();
+                return;
+            }
+            const margin = 8;
+            const left = Math.min(markerBounds.left, document.documentElement.clientWidth - preview.offsetWidth - margin);
+            const top = markerBounds.bottom + preview.offsetHeight <= window.innerHeight - margin
+                ? markerBounds.bottom
+                : markerBounds.top - preview.offsetHeight;
+            preview.style.left = `${Math.max(margin, left)}px`;
+            preview.style.top = `${Math.max(margin, top)}px`;
+        }
+
+        function hidePreview() {
+            activeMarker = null;
+            preview.hidden = true;
+        }
+
+        // Pair each listing with its own callout list before the language switcher moves them.
+        for (const listing of document.querySelectorAll(".listingblock")) {
+            const callouts = listing.nextElementSibling;
+            if (!callouts?.matches(".colist")) continue;
+
+            const descriptions = new Map();
+            for (const row of callouts.querySelectorAll("tr")) {
+                const number = row.cells[0]?.querySelector(".conum")?.dataset.value;
+                const description = row.cells[1];
+                if (number && description) {
+                    description.id ||= `callout-description-${++descriptionCount}`;
+                    descriptions.set(number, description);
+                }
+            }
+
+            for (const marker of listing.querySelectorAll("pre .conum[data-value]")) {
+                const description = descriptions.get(marker.dataset.value);
+                if (!description) continue;
+
+                marker.tabIndex = 0;
+                marker.setAttribute("role", "img");
+                marker.setAttribute("aria-label", `Callout ${marker.dataset.value}`);
+                marker.setAttribute("aria-describedby", description.id);
+                marker.addEventListener("mouseenter", () => showPreview(marker, description));
+                marker.addEventListener("focus", () => showPreview(marker, description));
+                marker.addEventListener("mouseleave", (event) => {
+                    if (activeMarker === marker && event.relatedTarget !== preview && document.activeElement !== marker) {
+                        hidePreview();
+                    }
+                });
+                marker.addEventListener("blur", () => {
+                    if (activeMarker === marker) hidePreview();
+                });
+            }
+        }
+
+        preview.addEventListener("mouseleave", (event) => {
+            if (event.relatedTarget !== activeMarker && document.activeElement !== activeMarker) hidePreview();
+        });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") hidePreview();
+        });
+        window.addEventListener("scroll", positionPreview, true);
+        window.addEventListener("resize", positionPreview);
+    });
+</script>
