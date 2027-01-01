@@ -267,7 +267,7 @@ jobs:
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v5.0.1
         with:
-          path: grooves-site/dist
+          path: grooves-site/dist/manual/current
 
   publish-site:
     name: Deploy GitHub Pages
