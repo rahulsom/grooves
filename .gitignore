@@ -29,8 +29,6 @@ out/
 node_modules/
 dist/
 .vite
-grooves-site/test-results/
-grooves-site/playwright-report/
 
 ### Other stuff
 __pycache__/

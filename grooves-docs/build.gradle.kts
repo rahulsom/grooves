@@ -31,7 +31,7 @@ val manual =
         sourceSet {
             setSourceDir(manualSource)
             sources("index.adoc")
-            resources { include("*.css") }
+            resources { include("*.css", "favicon.svg", "grooves-wordmark.svg") }
             attributes {
                 replaceAll(
                     mapOf(
@@ -65,9 +65,6 @@ tasks.register<Sync>("asciidoctor") {
     description = "Renders the HTML manual."
     dependsOn(renderManual)
     from(renderManual.flatMap { it.outputDir })
-    from(rootProject.layout.projectDirectory.dir("grooves-site/public")) {
-        include("favicon.svg", "grooves-wordmark.svg")
-    }
     into(manualOutput)
 }
 

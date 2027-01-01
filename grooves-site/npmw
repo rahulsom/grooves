@@ -1,8 +1,0 @@
-#!/bin/bash
-
-. .ntw.sh
-
-selectNode v26.15.1
-selectTool npm 12.2.3
-
-npm "$@"
