@@ -40,7 +40,6 @@ val manual =
                         "gradle-project-version" to manualVersion,
                         "toc" to "left",
                         "icons" to "font",
-                        "stylesheet" to "grooves.css",
                         "source-highlighter" to "rouge",
                     ),
                 )
