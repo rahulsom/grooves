@@ -1,22 +1,19 @@
 package com.github.rahulsom.grooves.asciidoctor
 
-import com.github.rahulsom.grooves.asciidoctor.Constants.AGGREGATE_HEIGHT
-import com.github.rahulsom.grooves.asciidoctor.Constants.AGGREGATE_WIDTH
-import com.github.rahulsom.grooves.asciidoctor.Constants.EVENT_LINE_HEIGHT
-import com.github.rahulsom.grooves.asciidoctor.Constants.EVENT_SPACE
-import com.github.rahulsom.grooves.asciidoctor.Constants.OFFSET
+import com.github.rahulsom.grooves.asciidoctor.Constants.EVENT_RADIUS
 import com.github.rahulsom.svg.Circle
 import com.github.rahulsom.svg.G
 import com.github.rahulsom.svg.ObjectFactory
+import com.github.rahulsom.svg.Path
+import com.github.rahulsom.svg.Text
+import com.github.rahulsom.svg.Title
 import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.abs
-import kotlin.math.sqrt
+import kotlin.math.hypot
 
 /**
- * Represents an event while rendering in asciidoctor.
- *
- * @author Rahul Somasunderam
+ * Represents an event while rendering in Asciidoctor.
  */
 class Event(
     private val counter: Int,
@@ -25,140 +22,141 @@ class Event(
     var description: String,
     var type: EventType,
 ) {
-    override fun toString(): String {
-        val sdf = SimpleDateFormat("yyyy-MM-dd")
-        return "  - $id ${sdf.format(date)} $description ($type)"
-    }
-
     var reverted = false
     var x: Int = 0
     var y: Int = 0
 
-    fun buildSvg(
-        index: Int,
-        svgBuilder: SvgBuilder,
-    ): G {
-        if (description == ".") {
-            return G()
-        }
+    internal val visible get() = description != "."
+    internal val created get() = description.contains("created")
+    internal val reference get() = description.substringAfterLast(' ')
 
-        val revertedClass = if (this.reverted) "reverted" else ""
-        val g =
+    private val state get() = if (reverted) " reverted" else ""
+    private val formattedDate get() = SimpleDateFormat("yyyy-MM-dd").format(date)
+
+    override fun toString(): String = "  - $id $formattedDate $description ($type)"
+
+    internal fun accessibleLabel(): String = "$id ($formattedDate) $description" + if (reverted) " (reverted)" else ""
+
+    internal fun buildSvg(): G {
+        val factory = ObjectFactory()
+        val group =
             G()
                 .withId("event_$counter")
-                .withClazz("event ${this.type.name} $revertedClass")
-
-        calculatePosition(index, svgBuilder)
-        addRevertLine(g, svgBuilder)
-        if (type == EventType.DeprecatedBy || type == EventType.Join || type == EventType.Disjoin) {
-            val otherId = description.split(' ').last()
-            val other = svgBuilder.allEvents.find { it.id == otherId }!!
-
-            if (other.x > 0 && other.y > 0) {
-                addLinkLine(other, g)
-            }
-        }
-        addCreatedCircle(g)
-        addEventCircleAndText(g, revertedClass)
-        return g
-    }
-
-    private fun calculatePosition(
-        index: Int,
-        svgBuilder: SvgBuilder,
-    ) {
-        val xOffset = svgBuilder.dates[date]!!
-        var x = (10 + AGGREGATE_WIDTH * 2 + xOffset * EVENT_SPACE).toInt()
-        var y = index * EVENT_LINE_HEIGHT + OFFSET + AGGREGATE_HEIGHT / 2
-
-        while (svgBuilder.allEvents.any { it.x == x && it.y == y }) {
-            y -= (20 * sqrt(3.0) / 2).toInt()
-            x += 10
-        }
-        this.x = x
-        this.y = y
-    }
-
-    private fun addRevertLine(
-        g: G,
-        svgBuilder: SvgBuilder,
-    ) {
-        if (type == EventType.Revert) {
-            val revertedId = description.split(' ').last()
-            val reverted = svgBuilder.allEvents.find { it.id == revertedId }!!
-
-            val x1 = reverted.x + (this.x - reverted.x) / 2
-            val y1 = this.y - ((this.x - reverted.x) / 3)
-            g.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
-                ObjectFactory().createPath(
-                    ObjectFactory().createPath().withD(
-                        "M${this.x} ${this.y} Q $x1 $y1, ${reverted.x + 15} ${reverted.y - 15}",
-                    ),
-                ),
-            )
-        }
-    }
-
-    private fun addLinkLine(
-        other: Event,
-        g: G,
-    ) {
-        val x1 = (if (type == EventType.Disjoin) -30 else 30) * abs(other.y - this.y) / EVENT_LINE_HEIGHT
-        val xContactOffset = if (type == EventType.Disjoin) -10 else 10
-        val y1 = (this.y + other.y) / 2
-
-        var yOffset = if (this.y > other.y) 10 else -10
-        if (type == EventType.DeprecatedBy) {
-            yOffset *= 2
-        }
-
-        g.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
-            ObjectFactory().createPath(
-                ObjectFactory().createPath().withD(
-                    "M${this.x} ${this.y} Q ${x1 + this.x} $y1, ${other.x + xContactOffset} ${other.y + yOffset}",
-                ),
-            ),
-        )
-    }
-
-    private fun addCreatedCircle(g: G) {
-        if (description.contains("created")) {
-            g.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
-                ObjectFactory().createCircle(
+                .withClazz("event ${type.name}$state")
+                .withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
+                    factory.createTitle(Title().withContent(accessibleLabel())),
+                )
+        if (created) {
+            group.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
+                factory.createCircle(
                     Circle()
-                        .withCx("${this.x}")
-                        .withCy("${this.y}")
-                        .withR("14")
-                        .withStrokeDasharray("2, 5")
-                        .withClazz("eventCreated ${this.type.name}"),
+                        .withCx("$x")
+                        .withCy("$y")
+                        .withR("${EVENT_RADIUS + 4}")
+                        .withClazz("created"),
                 ),
             )
         }
+        return group.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
+            factory.createCircle(
+                Circle()
+                    .withCx("$x")
+                    .withCy("$y")
+                    .withR("$EVENT_RADIUS")
+                    .withClazz("node"),
+            ),
+            factory.createText(
+                Text()
+                    .withX("$x")
+                    .withY("${y + 4}")
+                    .withClazz("event-id")
+                    .withContent(id),
+            ),
+        )
     }
 
-    private fun addEventCircleAndText(
-        g: G,
-        revertedClass: String,
+    internal fun addConnectorTo(
+        target: Event,
+        group: G,
     ) {
-        g.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
-            ObjectFactory().createCircle(
-                ObjectFactory()
-                    .createCircle()
-                    .withCx("${this.x}")
-                    .withCy("${this.y}")
-                    .withR("10")
-                    .withClazz("event ${this.type.name} $revertedClass"),
-            ),
-        )
-        g.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
-            ObjectFactory().createText(
-                ObjectFactory()
-                    .createText()
-                    .withX("${this.x}")
-                    .withY("${this.y}")
-                    .withClazz("eventId")
-                    .withContent(this.id),
-            ),
+        val factory = ObjectFactory()
+        val path = Path().withClazz("connector ${type.name}$state")
+        val targetClearance = EVENT_RADIUS + if (target.created) 6 else 2
+        if (type == EventType.Revert) {
+            val tipY = target.y - targetClearance
+            val approachY = maxOf(5, tipY - 12)
+            val archY = maxOf(5, minOf(y, approachY) - abs(x - target.x) / 6)
+            // Leave the source diagonally so chained reverts have distinct incoming and outgoing paths.
+            val departureX = x + (target.x - x) / 3
+            path
+                .withD("M $x $y C $departureX $archY, ${target.x} $archY, ${target.x} $approachY V $tipY")
+                .withMarkerEnd("url(#revert-arrow)")
+            group.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(factory.createPath(path))
+            return
+        }
+        if (type == EventType.DeprecatedBy && hypot((x - target.x).toDouble(), (y - target.y).toDouble()) < 3 * EVENT_RADIUS) {
+            // Leave a straight approach so the arrowhead doesn't blend into the bend.
+            val bendStartX = maxOf(x, target.x) + 27
+            val outerX = bendStartX + 7
+            path
+                .withD("M $x $y H $bendStartX C $outerX $y, $outerX ${target.y}, $bendStartX ${target.y} H ${target.x + targetClearance}")
+                .withMarkerEnd("url(#merge-arrow)")
+            group.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(factory.createPath(path))
+            return
+        }
+
+        val midX = (x + target.x) / 2
+        val midY = (y + target.y) / 2
+        val bend = (abs(y - target.y) / 3).coerceIn(24, 55)
+        val controlX = if (type == EventType.Disjoin) midX - bend else midX + bend
+        val controlY = if (y == target.y) maxOf(8, midY - 28) else midY
+        val marker = if (type == EventType.DeprecatedBy) "merge-arrow" else null
+
+        // Keep arrowheads outside the target marker. Undirected links continue under both nodes.
+        val dx = controlX - target.x
+        val dy = controlY - target.y
+        val distance = hypot(dx.toDouble(), dy.toDouble())
+        val clearance = if (marker == null || distance == 0.0) 0.0 else targetClearance / distance
+        val endX = target.x + (dx * clearance).toInt()
+        val endY = target.y + (dy * clearance).toInt()
+        path.withD("M $x $y Q $controlX $controlY $endX $endY")
+        marker?.let { path.withMarkerEnd("url(#$it)") }
+        group.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(factory.createPath(path))
+
+        val symbol = type.linkSymbol ?: return
+        // Keep the symbol away from the middle lane when a link spans three lanes.
+        val t = if (y < target.y) 1.0 / 3 else 2.0 / 3
+        val u = 1 - t
+        val symbolX = (u * u * x + 2 * u * t * controlX + t * t * endX).toInt()
+        val symbolY = (u * u * y + 2 * u * t * controlY + t * t * endY).toInt()
+        group.withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
+            factory.createG(connectorBadge(symbolX, symbolY, symbol, reverted)),
         )
     }
+}
+
+internal fun connectorBadge(
+    x: Int,
+    y: Int,
+    symbol: String,
+    reverted: Boolean = false,
+): G {
+    val factory = ObjectFactory()
+    val state = if (reverted) " reverted" else ""
+    return G().withSVGDescriptionClassOrSVGAnimationClassOrSVGStructureClass(
+        factory.createCircle(
+            Circle()
+                .withCx("$x")
+                .withCy("$y")
+                .withR("8")
+                .withClazz("connector-badge$state"),
+        ),
+        factory.createText(
+            Text()
+                .withX("$x")
+                .withY("${y + 4}")
+                .withClazz("connector-symbol$state")
+                .withContent(symbol),
+        ),
+    )
 }

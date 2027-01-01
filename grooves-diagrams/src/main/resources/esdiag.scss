@@ -1,127 +1,139 @@
-$fixedWidthFont: Menlo, monospace;
-$serifFont: "Times New Roman", serif;
-$lightStroke: 0.2;
-$darkStroke: 2;
-$goldColor: #e6c300;
+$ink: #17283f;
+$muted: #4a5a70;
+$surface: #f8fafc;
+$track: #8291a5;
+$join: #087568;
+$disjoin: #966100;
+$revert: #a13f46;
+$merge: #325aa7;
+
+svg {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
 
 .background {
-    fill: #FCFCFC;
-    stroke-width: $lightStroke;
-    stroke: grey;
+    fill: $surface;
+    stroke: #d9e1ea;
 }
 
 .aggregate {
-    rect {
-        fill: azure;
-        stroke-width: $lightStroke;
-        stroke: grey;
-    }
-    text {
-        font-family: $fixedWidthFont;
-        font-size: 14px;
-    }
-    .description {
-        font-family: $serifFont;
-        font-size: 16px;
-        font-style: italic;
-    }
-    line {
-        stroke: grey;
-        stroke-width: $lightStroke;
+    .name {
+        fill: $ink;
+        font-size: 15px;
+        font-weight: 650;
     }
 
+    .identity {
+        fill: $muted;
+        font-size: 12px;
+    }
+}
+
+.track {
+    stroke: $track;
+    stroke-width: 1.25;
+}
+
+.time-arrow {
+    fill: $track;
+}
+
+.connector {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+
+    &.Join { stroke: $join; }
+
+    &.Disjoin {
+        stroke: $disjoin;
+        stroke-dasharray: 3 4;
+    }
+
+    &.Revert {
+        stroke: $revert;
+        stroke-dasharray: 6 4;
+    }
+
+    &.DeprecatedBy { stroke: $merge; }
+    &.reverted { opacity: 0.55; }
+}
+
+.revert-arrow { fill: $revert; }
+.merge-arrow { fill: $merge; }
+
+.connector-badge {
+    fill: $surface;
+    stroke: $muted;
+}
+
+.connector-symbol {
+    fill: $ink;
+    font-size: 13px;
+    font-weight: 700;
+    text-anchor: middle;
+}
+
+.connector-badge.reverted, .connector-symbol.reverted { opacity: 0.55; }
+
+.node {
+    fill: #fff;
+    stroke: #697b92;
+    stroke-width: 1.4;
+}
+
+.event-id {
+    fill: $ink;
+    font-size: 12px;
+    font-weight: 650;
+    text-anchor: middle;
 }
 
 .event {
-    path {
-        fill: transparent;
-        stroke-width: $darkStroke;
+    cursor: help;
+
+    &.Join .node {
+        fill: #e4f5ef;
+        stroke: $join;
     }
-    circle {
-        fill: azure;
-        stroke-width: $lightStroke;
-        stroke: grey;
+
+    &.Disjoin .node {
+        fill: #fff1d5;
+        stroke: $disjoin;
+        stroke-dasharray: 3 2;
     }
-    text {
-        font-family: $fixedWidthFont;
+
+    &.Revert .node {
+        fill: #fcebed;
+        stroke: $revert;
+    }
+
+    &.Deprecates .node, &.DeprecatedBy .node {
+        fill: #e8effc;
+        stroke: $merge;
+    }
+
+    &.reverted .event-id { text-decoration: line-through; }
+}
+
+.created {
+    fill: $surface;
+    stroke: $muted;
+    stroke-width: 1.2;
+    stroke-dasharray: 2 3;
+}
+
+.event.reverted .node, .node.reverted {
+    fill: #e6ebf1;
+    stroke: $muted;
+    stroke-dasharray: 3 2;
+}
+
+.legend {
+    .rule { stroke: #d9e1ea; }
+
+    > text {
+        fill: $muted;
         font-size: 12px;
-        stroke: grey;
-        stroke-width: 0.1;
-        fill: grey;
-        text-anchor: middle;
-        alignment-baseline: central;
-    }
-    circle.reverted {
-        fill: lightgrey !important;
-    }
-}
-
-.event.reverted {
-    path {
-        stroke-width: $lightStroke;
-    }
-}
-
-.event.Revert {
-    circle {
-        fill: #ffe5e5;
-    }
-    path {
-        stroke: red;
-        stroke-dasharray: 5, 5;
-        marker-end: url(#triangle);
-    }
-}
-
-.eventCreated {
-    fill: #FCFCFC;
-    stroke-width: 1 !important;
-    stroke: #222;
-}
-
-.event.DeprecatedBy {
-    circle {
-        fill: black;
-    }
-    text {
-        fill: white;
-        stroke-width: 0;
-        font-weight: 100;
-    }
-    path {
-        stroke: blue;
-        stroke-dasharray: 5, 5;
-        marker-end: url(#triangle);
-    }
-}
-
-.event.Deprecates {
-    circle {
-        fill: $goldColor;
-    }
-    text {
-        fill: white;
-        font-weight: bold;
-    }
-}
-
-.event.Join {
-    circle {
-        stroke-width: $darkStroke;
-        stroke: $goldColor;
-    }
-    path {
-        stroke: $goldColor;
-        stroke-dasharray: 5, 5;
-    }
-}
-
-.event.Disjoin {
-    circle {
-        stroke-width: $darkStroke;
-    }
-    path {
-        stroke: gray;
-        stroke-dasharray: 2, 5;
     }
 }

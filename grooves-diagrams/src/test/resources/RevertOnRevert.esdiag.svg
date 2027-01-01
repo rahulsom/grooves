@@ -1,150 +1,200 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<svg width="750.0" height="100" xmlns="http://www.w3.org/2000/svg" xmlns:ns2="http://www.w3.org/1999/xlink">
-    <style>/* &lt;![CDATA[ */.background {
-  fill: #FCFCFC;
-  stroke-width: 0.2;
-  stroke: grey;
+<svg width="516" height="112" viewBox="0 0 516 112" xmlns="http://www.w3.org/2000/svg" xmlns:ns2="http://www.w3.org/1999/xlink">
+    <title>Event timelines</title>
+    <desc>Paul McCartney (Patient 1). 1 (2016-01-02) created as Paul McCartney; 2 (2016-01-03) performed FLUSHOT for $ 32.40; 3 (2016-01-04) performed GLUCOSETEST for $ 78.93; 4 (2016-01-05) paid $ 100.25; 5 (2016-01-15) reverted 3 (reverted); 6 (2016-01-16) reverted 5.</desc>
+    <style>svg {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-.aggregate rect {
-  fill: azure;
-  stroke-width: 0.2;
-  stroke: grey;
-}
-.aggregate text {
-  font-family: Menlo, monospace;
-  font-size: 14px;
-}
-.aggregate .description {
-  font-family: "Times New Roman", serif;
-  font-size: 16px;
-  font-style: italic;
-}
-.aggregate line {
-  stroke: grey;
-  stroke-width: 0.2;
+.background {
+  fill: #f8fafc;
+  stroke: #d9e1ea;
 }
 
-.event path {
-  fill: transparent;
-  stroke-width: 2;
+.aggregate .name {
+  fill: #17283f;
+  font-size: 15px;
+  font-weight: 650;
 }
-.event circle {
-  fill: azure;
-  stroke-width: 0.2;
-  stroke: grey;
-}
-.event text {
-  font-family: Menlo, monospace;
+.aggregate .identity {
+  fill: #4a5a70;
   font-size: 12px;
-  stroke: grey;
-  stroke-width: 0.1;
-  fill: grey;
+}
+
+.track {
+  stroke: #8291a5;
+  stroke-width: 1.25;
+}
+
+.time-arrow {
+  fill: #8291a5;
+}
+
+.connector {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.connector.Join {
+  stroke: #087568;
+}
+.connector.Disjoin {
+  stroke: #966100;
+  stroke-dasharray: 3 4;
+}
+.connector.Revert {
+  stroke: #a13f46;
+  stroke-dasharray: 6 4;
+}
+.connector.DeprecatedBy {
+  stroke: #325aa7;
+}
+.connector.reverted {
+  opacity: 0.55;
+}
+
+.revert-arrow {
+  fill: #a13f46;
+}
+
+.merge-arrow {
+  fill: #325aa7;
+}
+
+.connector-badge {
+  fill: #f8fafc;
+  stroke: #4a5a70;
+}
+
+.connector-symbol {
+  fill: #17283f;
+  font-size: 13px;
+  font-weight: 700;
   text-anchor: middle;
-  alignment-baseline: central;
-}
-.event circle.reverted {
-  fill: lightgrey !important;
 }
 
-.event.reverted path {
-  stroke-width: 0.2;
+.connector-badge.reverted, .connector-symbol.reverted {
+  opacity: 0.55;
 }
 
-.event.Revert circle {
-  fill: #ffe5e5;
-}
-.event.Revert path {
-  stroke: red;
-  stroke-dasharray: 5, 5;
-  marker-end: url(#triangle);
+.node {
+  fill: #fff;
+  stroke: #697b92;
+  stroke-width: 1.4;
 }
 
-.eventCreated {
-  fill: #FCFCFC;
-  stroke-width: 1 !important;
-  stroke: #222;
+.event-id {
+  fill: #17283f;
+  font-size: 12px;
+  font-weight: 650;
+  text-anchor: middle;
 }
 
-.event.DeprecatedBy circle {
-  fill: black;
+.event {
+  cursor: help;
 }
-.event.DeprecatedBy text {
-  fill: white;
-  stroke-width: 0;
-  font-weight: 100;
+.event.Join .node {
+  fill: #e4f5ef;
+  stroke: #087568;
 }
-.event.DeprecatedBy path {
-  stroke: blue;
-  stroke-dasharray: 5, 5;
-  marker-end: url(#triangle);
+.event.Disjoin .node {
+  fill: #fff1d5;
+  stroke: #966100;
+  stroke-dasharray: 3 2;
 }
-
-.event.Deprecates circle {
-  fill: #e6c300;
+.event.Revert .node {
+  fill: #fcebed;
+  stroke: #a13f46;
 }
-.event.Deprecates text {
-  fill: white;
-  font-weight: bold;
+.event.Deprecates .node, .event.DeprecatedBy .node {
+  fill: #e8effc;
+  stroke: #325aa7;
 }
-
-.event.Join circle {
-  stroke-width: 2;
-  stroke: #e6c300;
-}
-.event.Join path {
-  stroke: #e6c300;
-  stroke-dasharray: 5, 5;
+.event.reverted .event-id {
+  text-decoration: line-through;
 }
 
-.event.Disjoin circle {
-  stroke-width: 2;
-}
-.event.Disjoin path {
-  stroke: gray;
-  stroke-dasharray: 2, 5;
+.created {
+  fill: #f8fafc;
+  stroke: #4a5a70;
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
 }
 
-/*# sourceMappingURL=esdiag.css.map */
-/* ]]&gt; */</style>
-    <rect x="0" y="0" width="750.0" height="100" class="background"/>
+.event.reverted .node, .node.reverted {
+  fill: #e6ebf1;
+  stroke: #4a5a70;
+  stroke-dasharray: 3 2;
+}
+
+.legend .rule {
+  stroke: #d9e1ea;
+}
+.legend &gt; text {
+  fill: #4a5a70;
+  font-size: 12px;
+}</style>
     <defs>
-        <marker refX="0" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto" viewBox="0 0 10 10" id="triangle">
-            <path d="M 0 0 L 10 5 L 0 10 z"/>
+        <marker refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto" viewBox="0 0 8 8" id="time-arrow">
+            <path d="M 0 0 L 8 4 L 0 8 Z" class="time-arrow"/>
+        </marker>
+        <marker refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto" viewBox="0 0 8 8" id="revert-arrow">
+            <path d="M 0 0 L 8 4 L 0 8 Z" class="revert-arrow"/>
+        </marker>
+        <marker refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto" viewBox="0 0 8 8" id="merge-arrow">
+            <path d="M 0 0 L 8 4 L 0 8 Z" class="merge-arrow"/>
         </marker>
     </defs>
-    <g class="aggregate" id="aggregate_0">
-        <rect x="10" y="45" width="100" height="40"/>
-        <text x="15" y="63" class="type">Patient</text>
-        <text x="15" y="81" class="id">1</text>
-        <text x="10" y="40" class="description">Paul McCartney</text>
-        <line x1="110" y1="65" x2="650.0" y2="65" marker-end="url(#triangle)" class="eventLine"/>
+    <rect x="0.5" y="0.5" width="515" height="111" rx="9" class="background"/>
+    <g class="lanes">
+        <g class="aggregate" id="aggregate_0">
+            <text x="16" y="44" class="name">Paul McCartney</text>
+            <text x="16" y="62" class="identity">Patient · 1</text>
+            <line x1="154" y1="48" x2="500" y2="48" marker-end="url(#time-arrow)" class="track"/>
+        </g>
     </g>
-    <g class="event Normal " id="event_1">
-        <circle cx="210" cy="65" r="14" class="eventCreated Normal" stroke-dasharray="2, 5"/>
-        <circle cx="210" cy="65" r="10" class="event Normal "/>
-        <text x="210" y="65" class="eventId">1</text>
+    <g class="connectors">
+        <path d="M 431 48 C 375 5, 263 5, 263 23 V 35" marker-end="url(#revert-arrow)" class="connector Revert reverted"/>
+        <path d="M 473 48 C 459 16, 431 16, 431 23 V 35" marker-end="url(#revert-arrow)" class="connector Revert"/>
     </g>
-    <g class="event Normal " id="event_2">
-        <circle cx="260" cy="65" r="10" class="event Normal "/>
-        <text x="260" y="65" class="eventId">2</text>
+    <g class="event Normal" id="event_1">
+        <title>1 (2016-01-02) created as Paul McCartney</title>
+        <circle cx="179" cy="48" r="15" class="created"/>
+        <circle cx="179" cy="48" r="11" class="node"/>
+        <text x="179" y="52" class="event-id">1</text>
     </g>
-    <g class="event Normal " id="event_3">
-        <circle cx="310" cy="65" r="10" class="event Normal "/>
-        <text x="310" y="65" class="eventId">3</text>
+    <g class="event Normal" id="event_2">
+        <title>2 (2016-01-03) performed FLUSHOT for $ 32.40</title>
+        <circle cx="221" cy="48" r="11" class="node"/>
+        <text x="221" y="52" class="event-id">2</text>
     </g>
-    <g class="event Normal " id="event_4">
-        <circle cx="360" cy="65" r="10" class="event Normal "/>
-        <text x="360" y="65" class="eventId">4</text>
+    <g class="event Normal" id="event_3">
+        <title>3 (2016-01-04) performed GLUCOSETEST for $ 78.93</title>
+        <circle cx="263" cy="48" r="11" class="node"/>
+        <text x="263" y="52" class="event-id">3</text>
+    </g>
+    <g class="event Normal" id="event_4">
+        <title>4 (2016-01-05) paid $ 100.25</title>
+        <circle cx="305" cy="48" r="11" class="node"/>
+        <text x="305" y="52" class="event-id">4</text>
     </g>
     <g class="event Revert reverted" id="event_5">
-        <path d="M510 65 Q 410 -1, 325 50"/>
-        <circle cx="510" cy="65" r="10" class="event Revert reverted"/>
-        <text x="510" y="65" class="eventId">5</text>
+        <title>5 (2016-01-15) reverted 3 (reverted)</title>
+        <circle cx="431" cy="48" r="11" class="node"/>
+        <text x="431" y="52" class="event-id">5</text>
     </g>
-    <g class="event Revert " id="event_6">
-        <path d="M560 65 Q 535 49, 525 50"/>
-        <circle cx="560" cy="65" r="10" class="event Revert "/>
-        <text x="560" y="65" class="eventId">6</text>
+    <g class="event Revert" id="event_6">
+        <title>6 (2016-01-16) reverted 5</title>
+        <circle cx="473" cy="48" r="11" class="node"/>
+        <text x="473" y="52" class="event-id">6</text>
+    </g>
+    <g class="legend">
+        <line x1="16" y1="76" x2="500" y2="76" class="rule"/>
+        <circle cx="25" cy="94" r="6" class="created"/>
+        <text x="41" y="98">Created</text>
+        <circle cx="112" cy="94" r="6" class="node reverted"/>
+        <text x="128" y="98">Reverted</text>
+        <line x1="190" y1="94" x2="208" y2="94" class="connector Revert"/>
+        <text x="215" y="98">Revert</text>
     </g>
 </svg>

@@ -55,4 +55,6 @@ The result is this
   + 4 2016-01-05 paid $ 100.25
 ....
 
+Hover over an event number to see its date and description, or expand *Event details* below the diagram to read the original input.
+
 Take a look at https://github.com/rahulsom/grooves/tree/main/grooves-docs/src/docs/asciidoc[the source] for more examples of creating diagrams.
