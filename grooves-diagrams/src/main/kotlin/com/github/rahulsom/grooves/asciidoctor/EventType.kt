@@ -5,11 +5,13 @@ package com.github.rahulsom.grooves.asciidoctor
  *
  * @author Rahul Somasunderam
  */
-enum class EventType {
+enum class EventType(
+    internal val linkSymbol: String? = null,
+) {
     Normal,
     Revert,
     Deprecates,
     DeprecatedBy,
-    Join,
-    Disjoin,
+    Join("+"),
+    Disjoin("−"),
 }

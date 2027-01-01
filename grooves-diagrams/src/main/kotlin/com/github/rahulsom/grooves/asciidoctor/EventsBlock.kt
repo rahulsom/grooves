@@ -2,6 +2,7 @@ package com.github.rahulsom.grooves.asciidoctor
 
 import org.asciidoctor.Options
 import org.asciidoctor.ast.StructuralNode
+import org.asciidoctor.ast.StructuralNode.SUBSTITUTION_SPECIAL_CHARACTERS
 import org.asciidoctor.extension.BlockProcessor
 import org.asciidoctor.extension.Reader
 import java.io.File
@@ -33,16 +34,38 @@ class EventsBlock(
         var filename = (attributes ?: emptyMap())["2"] as String? ?: hash(input)
         filename = if (filename.endsWith(".svg")) filename else "$filename.svg"
 
-        SvgBuilder(input).write(File(outDir, filename))
+        val diagram = SvgBuilder(input)
+        diagram.write(File(outDir, filename))
 
         val newAttributes =
             mapOf<String, Any>(
                 "type" to ":image",
                 "target" to filename,
                 "format" to "svg",
+                "alt" to (attributes?.get("alt") ?: diagram.accessibleDescription()),
+                "interactive-option" to "",
+                "fallback" to (attributes?.get("fallback") ?: filename),
             )
 
-        return createBlock(parent, "image", input, newAttributes, attributes?.mapKeys { it })
+        val group = if (document.isBasebackend("html")) createBlock(parent, "open", "") else null
+        val image = createBlock(group ?: parent, "image", input, newAttributes, attributes?.mapKeys { it })
+        if (group == null) return image
+
+        group.append(image)
+        val details =
+            createBlock(
+                group,
+                "example",
+                "",
+                mapOf("collapsible-option" to ""),
+                mapOf("content_model" to ":compound"),
+            ).apply { title = "Event details" }
+        val source = createBlock(details, "listing", input)
+        source.style = "source"
+        source.setSubstitutions(SUBSTITUTION_SPECIAL_CHARACTERS)
+        details.append(source)
+        group.append(details)
+        return group
     }
 
     private fun hash(input: String) =

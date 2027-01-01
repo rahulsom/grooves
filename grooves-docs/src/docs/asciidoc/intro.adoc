@@ -76,9 +76,8 @@ This is how we'll be representing events in the documentation.
   + 4 2016-01-05 paid $ 100.25
 ....
 
-The aggregate is represented by the rectangle.
-It says its type and its id in the box.
-Above the box is a description of the aggregate.
+Each aggregate has its own timeline.
+Its description appears at the left, with its type and ID on the line below.
 
 The circles with numbers represent events that are applied on the aggregate.
 They are reasonably spaced apart to show the flow of time.
