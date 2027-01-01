@@ -200,13 +200,4 @@ spotless {
             ".github/renovate.json",
         )
     }
-    typescript {
-        prettier()
-        target("**/*.ts")
-        targetExclude("**/build/**/*.ts", "**/node_modules/**/*.ts")
-    }
-}
-
-tasks.named("spotlessYaml").configure {
-    dependsOn(":grooves-site:npmInstall")
 }

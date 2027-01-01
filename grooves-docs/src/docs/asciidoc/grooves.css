@@ -71,3 +71,7 @@ code b {
 .grooves-masthead h1 {
     margin: 0;
 }
+
+.grooves-masthead img {
+    transform: rotate(-1.5deg);
+}

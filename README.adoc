@@ -72,7 +72,7 @@ in the interval after the cached cutoff through the new cutoff. Emit
 `Recompute` for a member whenever an event, such as a revert or merge, cannot
 be safely expressed as a delta. Only that member is recomputed at both cutoffs.
 The values must be immutable and form an abelian group under addition.
-See the https://rahulsom.github.io/grooves/manual/current/#_incremental_aggregation[manual]
+See the https://rahulsom.github.io/grooves/#_incremental_aggregation[manual]
 for a worked example and the source requirements.
 
 === grooves-types
@@ -150,18 +150,17 @@ Add `@NullMarked` to each new Java package's `package-info.java` and use
 
 * Tag to release. A GitHub action should take care of publishing.
 
-== Publishing the site
+== Publishing the manual
 
-The Build workflow deploys the landing page and current manual to GitHub Pages
+The Build workflow deploys the current manual to GitHub Pages
 from `main`. It runs on pushes and can also be dispatched manually from `main`.
 Set the repository's Pages source under *Settings → Pages* to *GitHub Actions*.
 
-Run these commands from the repository root to assemble the site locally.
+Run this command from the repository root to build the manual locally.
 
 [source,shell]
 ----
-(cd grooves-site && ./npmw ci && ./npmw run build)
-./gradlew :grooves-docs:asciidoctor -PmanualOutput="$PWD/grooves-site/dist/manual/current"
+./gradlew :grooves-docs:asciidoctor
 ----
 
-The complete site is in `grooves-site/dist`.
+Open `grooves-docs/build/manual/index.html` to view the manual.
