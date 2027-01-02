@@ -1,4 +1,7 @@
 ---- MODULE IncrementalAggregation ----
+\* @formal.binding total int
+\* @formal.binding done boolean
+
 EXTENDS Integers, FiniteSets
 
 \* Contributions are independently summable. An unsafe suffix (for example a
