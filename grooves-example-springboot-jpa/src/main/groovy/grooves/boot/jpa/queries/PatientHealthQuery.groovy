@@ -1,123 +1,59 @@
 package grooves.boot.jpa.queries
 
-import com.github.rahulsom.grooves.api.EventApplyOutcome
-import com.github.rahulsom.grooves.groovy.transformations.Query
-import com.github.rahulsom.grooves.queries.QuerySupport
+import com.github.rahulsom.grooves.EventApplyOutcome
+import com.github.rahulsom.grooves.test.EventCursor
 import grooves.boot.jpa.domain.*
-import grooves.boot.jpa.repositories.PatientEventRepository
 import grooves.boot.jpa.repositories.PatientHealthRepository
-import org.jetbrains.annotations.NotNull
-import org.reactivestreams.Publisher
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 
-import jakarta.persistence.EntityManager
+import static com.github.rahulsom.grooves.EventApplyOutcome.CONTINUE
 
-import static com.github.rahulsom.grooves.api.EventApplyOutcome.CONTINUE
-import static io.reactivex.rxjava3.core.Flowable.fromIterable
-import static io.reactivex.rxjava3.core.Flowable.just
-
-/**
- * Query for Patient Health
- *
- * @author Rahul Somasunderam
- */
 @Transactional
 @Component
-@Query(aggregate = Patient, snapshot = PatientHealth)
-class PatientHealthQuery implements
-QuerySupport<Patient, Long, PatientEvent, Long, PatientHealth> {
+// tag::documented[]
+class PatientHealthQuery extends PatientQuery<PatientHealth> {
 
-    @Autowired EntityManager entityManager
     @Autowired PatientHealthRepository patientHealthRepository
-    @Autowired PatientEventRepository patientEventRepository
 
-    @NotNull
-    @Override PatientHealth createEmptySnapshot() {
-        new PatientHealth(deprecates: [], procedures: [])
-    }
-
-    @NotNull
     @Override
-    Publisher<PatientHealth> getSnapshot(long maxPosition, @NotNull Patient aggregate) {
-        def snapshots = maxPosition == Long.MAX_VALUE ?
-                patientHealthRepository.findAllByAggregateId(aggregate.id) :
+    protected PatientHealth getSnapshot(Patient patient, EventCursor cutoff) {
+        def snapshots = cutoff.timestamp() == null ?
                 patientHealthRepository.findAllByAggregateIdAndLastEventPositionLessThan(
-                aggregate.id, maxPosition)
-
-        fromIterable(snapshots).firstElement().toFlowable()
-    }
-
-    @NotNull
-    @Override
-    Publisher<PatientHealth> getSnapshot(Date maxTimestamp, @NotNull Patient aggregate) {
-        def snapshots = maxTimestamp == null ?
-                patientHealthRepository.findAllByAggregateId(aggregate.id) :
+                patient.id, cutoff.position()) :
                 patientHealthRepository.findAllByAggregateIdAndLastEventTimestampLessThan(
-                aggregate.id, maxTimestamp)
-
-        fromIterable(snapshots).firstElement().toFlowable()
-    }
-
-    @NotNull
-    @Override
-    Publisher<PatientEvent> getUncomputedEvents(
-            @NotNull Patient patient, PatientHealth lastSnapshot, long version) {
-        fromIterable(patientEventRepository.getUncomputedEventsByVersion(
-                        patient, lastSnapshot?.lastEventPosition ?: 0L, version))
-    }
-
-    @NotNull
-    @Override Publisher<PatientEvent> getUncomputedEvents(
-            @NotNull Patient patient, PatientHealth lastSnapshot, @NotNull Date snapshotTime) {
-        fromIterable(lastSnapshot?.lastEventTimestamp ?
-                patientEventRepository.getUncomputedEventsByDateRange(
-                        patient, lastSnapshot.lastEventTimestamp, snapshotTime) :
-                patientEventRepository.getUncomputedEventsUntilDate(
-                        patient, snapshotTime))
+                patient.id, cutoff.timestamp())
+        def snapshot = snapshots.max { it.lastEventPosition }
+        snapshot == null ? null : detachSnapshot(snapshot)
     }
 
     @Override
-    boolean shouldEventsBeApplied(@NotNull PatientHealth snapshot) {
-        true
+    protected PatientHealth emptySnapshot() {
+        new PatientHealth()
     }
 
     @Override
-    void addToDeprecates(@NotNull PatientHealth snapshot, @NotNull Patient deprecatedAggregate) {
-        snapshot.deprecates << deprecatedAggregate
-    }
-
-    @NotNull
-    @Override
-    Publisher<EventApplyOutcome> onException(
-            @NotNull Exception e, @NotNull PatientHealth snapshot, @NotNull PatientEvent event) {
-        snapshot.processingErrors++
-        just(CONTINUE)
-    }
-
-    Publisher<EventApplyOutcome> applyPatientCreated(
-            PatientCreated event, PatientHealth snapshot) {
-        if (snapshot.aggregate == event.aggregate) {
-            snapshot.name = event.name
+    protected EventApplyOutcome applyEvent(PatientEvent event, PatientHealth snapshot) {
+        switch (event) {
+            case PatientCreated:
+                if (snapshot.aggregate == event.aggregate) {
+                    snapshot.name = event.name
+                }
+                break
+            case ProcedurePerformed:
+                snapshot.procedures << new Procedure(code: event.code, date: event.timestamp)
+                break
+            case PaymentMade:
+                break
+            default:
+                throw new IllegalArgumentException("Unexpected event ${event.class.name}")
         }
-        just(CONTINUE)
+        CONTINUE
     }
 
-    Publisher<EventApplyOutcome> applyProcedurePerformed(
-            ProcedurePerformed event, PatientHealth snapshot) {
-        snapshot.procedures << new Procedure(code: event.code, date: event.timestamp)
-        just(CONTINUE)
-    }
-
-    @SuppressWarnings('UnusedMethodParameter')
-    Publisher<EventApplyOutcome> applyPaymentMade(
-            PaymentMade event, PatientHealth snapshot) {
-        // Ignore payments
-        just(CONTINUE)
-    }
-
-    PatientHealth detachSnapshot(PatientHealth snapshot) {
+    // end::documented[]
+    private PatientHealth detachSnapshot(PatientHealth snapshot) {
         def retval = new PatientHealth(
                 lastEventPosition: snapshot.lastEventPosition,
                 lastEventTimestamp: snapshot.lastEventTimestamp,

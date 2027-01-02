@@ -1,77 +1,137 @@
+[[_queries]]
 = Queries
+
+`PatientAccountQuery` computes a patient's balance and total payments at a requested version or date. Build it by defining how to load an account, how each patient event changes it, and how the core query should replay the event history.
+
+== 1. Load the starting account
+
+Start with the account-specific class. In Java, it implements `CustomQuerySupport<PatientAccount>` and gives the shared query code the database and snapshot class. In Groovy and Kotlin, it extends `PatientQuery<PatientAccount>` and implements snapshot lookup using its account repository. Those shared types also supply replay for the health query.
+
+Provide a factory for a new `PatientAccount`. The shared query attaches it to the patient when replay starts from the beginning. If a usable saved account exists, the Java and Groovy examples replay into a copy so the stored snapshot can be reused. The Kotlin repository loads a fresh object and emits it through a `Mono`.
 
 [source,java,indent=0,role="primary"]
 .Java
 ----
-// You don't need to have an intermediate type to manage your queries, but it does make code reuse better.
-include::{sourcedir}/grooves-example-javaee/src/main/java/grooves/example/javaee/queries/CustomQuerySupport.java[tags=documented]
-// This is the implementation we need
 include::{sourcedir}/grooves-example-javaee/src/main/java/grooves/example/javaee/queries/PatientAccountQuery.java[tags=documented]
+    // Add applyEvent and its handlers here.
+}
 ----
-<1> This is a placeholder for the snapshot we'll compute.
-<2> `QuerySupport` allows computing both temporal and versioned snapshots.
-<3> The implementation of this method will return a snapshot that's older than the `maxPosition`.
-<4> The implementation of this method will return a snapshot that's older than the `maxTimestamp`.
-<5> This allows the query to have some control over when to stop applying events on a snapshot.
-<6> This is an exception handler.
-  You can decide to `CONTINUE` or `RETURN`.
-<7> The implementation of this method must return all events for an aggregate that are more recent than the last event of `lastSnapshot`, but lead up to `version`.
-  Think of the range as exclusive of `lastSnapshot`, but inclusive of `version`.
-<8> The implementation of this method must return all events for an aggregate that are more recent than the last event of `lastSnapshot`, but lead up to `snapshotTime`.
-  Think of the range as exclusive of `lastSnapshot`, but inclusive of `snapshotTime`.
-<9> This annotation is the final step in verification of completeness.
-  The AST Transformation checks that all `@Event` s associated with the `@Aggregate` are accounted for in the `@Query`.
-<10> Here we implement our default interface
-<11> This method gets called if no prior snapshot that is usable is found.
-<12> We name our methods `apply<EventType>`.
-  This is required.
-  It is not enforced though.
-<13> Each of these methods takes the event and the snapshot as inputs and returns an `Publisher<EventApplyOutcome>` as output.
-  It can `CONTINUE` or `RETURN`.
 
 [source,groovy,indent=0,role="secondary"]
 .Groovy
 ----
-include::{sourcedir}/grooves-example-springboot-jpa/src/main/groovy/grooves/boot/jpa/queries/PatientAccountQuery.groovy[tags=documented]
+include::{sourcedir}/grooves-example-springboot-jpa/src/main/groovy/grooves/boot/jpa/queries/PatientAccountQuery.groovy[tags=documented;account-copy]
+    // Add applyEvent here.
+}
 ----
-<1> This annotation is the final step in verification of completeness.
-  The AST Transformation checks that all `@Event` s associated with the `@Aggregate` are accounted for in the `@Query`.
-<2> `QuerySupport` allows computing both temporal and versioned snapshots.
-<3> The implementation of this method will return a snapshot that's older than the `maxPosition`.
-<4> The implementation of this method will return a snapshot that's older than the `maxTimestamp`.
-<5> This allows the query to have some control over when to stop applying events on a snapshot.
-<6> This is an exception handler.
-  You can decide to `CONTINUE` or `RETURN`.
-<7> The implementation of this method must return all events for an aggregate that are more recent than the last event of `lastSnapshot`, but lead up to `version`.
-  Think of the range as exclusive of `lastSnapshot`, but inclusive of `version`.
-<8> The implementation of this method must return all events for an aggregate that are more recent than the last event of `lastSnapshot`, but lead up to `snapshotTime`.
-  Think of the range as exclusive of `lastSnapshot`, but inclusive of `snapshotTime`.
-<9> This method gets called if no prior snapshot that is usable is found.
-<10> We name our methods `apply<EventType>`.
-  This is required.
-  Your IDE might not point out if you don't do it right, but the compiler will.
-<11> Each of these methods takes the event and the snapshot as inputs and returns an `Publisher<EventApplyOutcome>` as output.
-  It can `CONTINUE` or `RETURN`.
 
 [source,kotlin,indent=0,role="secondary"]
 .Kotlin
 ----
 include::{sourcedir}/grooves-example-springboot-kotlin/src/main/kotlin/grooves/boot/kotlin/queries/PatientAccountQuery.kt[tags=documented]
+    // Add applyEvent here.
+}
 ----
-<1> `QuerySupport` allows computing both temporal and versioned snapshots.
-<2> `SimpleQuery` makes working with Kotlin better.
-  It calls the `applyEvent` method instead of calling `apply<EventType>`.
-  With Kotlin `applyEvent` is sufficient, because you can use sealed classes to achieve completeness.
-<3> `SimpleExecutor` is what wires up `SimpleQuery` correctly.
-<4> This method gets called if no prior snapshot that is usable is found.
-<5> The implementation of this method will return a snapshot that's older than the `maxPosition`.
-<6> The implementation of this method will return a snapshot that's older than the `maxTimestamp`.
-<7> This allows the query to have some control over when to stop applying events on a snapshot.
-<8> This is an exception handler.
-  You can decide to `CONTINUE` or `RETURN`.
-<9> The implementation of this method must return all events for an aggregate that are more recent than the last event of `lastSnapshot`, but lead up to `version`.
-  Think of the range as exclusive of `lastSnapshot`, but inclusive of `version`.
-<10> The implementation of this method must return all events for an aggregate that are more recent than the last event of `lastSnapshot`, but lead up to `snapshotTime`.
-  Think of the range as exclusive of `lastSnapshot`, but inclusive of `snapshotTime`.
-<11> `applyEvent` handles all events under `Applicable`.
-  Kotlin will check for completeness when you use the `when` keyword as part of an `expression`.
+
+== 2. Apply each business event
+
+Add `applyEvent` to the class. A creation event sets the name if it belongs to the patient whose account is being computed. A procedure adds its cost to the balance. A payment subtracts its amount from the balance and adds it to the total paid. Java and Groovy return `CONTINUE` after each update. Kotlin's builder callback returns `CONTINUE` after calling the account handler.
+
+[source,java,indent=0,role="primary"]
+.Java
+----
+include::{sourcedir}/grooves-example-javaee/src/main/java/grooves/example/javaee/queries/PatientAccountQuery.java[tags=account-events]
+----
+
+[source,groovy,indent=0,role="secondary"]
+.Groovy
+----
+include::{sourcedir}/grooves-example-springboot-jpa/src/main/groovy/grooves/boot/jpa/queries/PatientAccountQuery.groovy[tags=account-events]
+----
+
+[source,kotlin,indent=0,role="secondary"]
+.Kotlin
+----
+include::{sourcedir}/grooves-example-springboot-kotlin/src/main/kotlin/grooves/boot/kotlin/queries/PatientAccountQuery.kt[tags=account-events]
+----
+
+== 3. Read the history to replay
+
+The event provider receives the requested cutoff and the starting snapshot. Load events for the patient in position order, starting *after* the last event in the snapshot and ending *at or before* the requested version or timestamp. A new account starts at position zero with no timestamp.
+
+The Java example expresses the range directly over the event stream. The JPA and MongoDB examples apply the same bounds in repository queries.
+
+[source,java,indent=0]
+----
+include::{sourcedir}/grooves-example-javaee/src/main/java/grooves/example/javaee/queries/CustomQuerySupport.java[tags=account-history]
+----
+
+== 4. Wire the core builder
+
+Put the builder in the shared query code so the account and health queries can supply their own snapshot factories and event handlers. Its type parameters describe the patient, the cursor, the snapshot, the event, and the event ID. The examples use an `EventCursor` to carry the position and timestamp.
+
+Connect the snapshot lookup and factory to the snapshot callbacks, the history reader to `eventsProvider`, and `applyEvent` to the event handler. `eventVersionProvider` reads the position and timestamp from an event. `snapshotVersionSetter` writes that progress to the account. The predicate keeps replay running, and the exception handler shows where the application decides whether replay should continue after a handler fails.
+
+Java EE and JPA use `GroovesQueryBuilder`. Kotlin uses `ReactiveGroovesQueryBuilder`, adapts Reactor publishers to JDK Flow publishers for reads, and calls the synchronous account handler through `blockingEventHandler`.
+
+The full wiring also classifies reverts and merge markers. `revertedEventProvider` looks up the event being undone. The merge callbacks identify the counterpart marker and record the deprecated patient on the account. The history provider supplies the source history through its merge marker. If the query returns a redirect, the example follows it using the destination's marker as the new cutoff.
+
+[source,java,indent=0,role="primary"]
+.Java
+----
+include::{sourcedir}/grooves-example-javaee/src/main/java/grooves/example/javaee/queries/CustomQuerySupport.java[tags=documented]
+----
+
+[source,groovy,indent=0,role="secondary"]
+.Groovy
+----
+include::{sourcedir}/grooves-example-springboot-jpa/src/main/groovy/grooves/boot/jpa/queries/PatientQuery.groovy[tags=documented]
+----
+
+[source,kotlin,indent=0,role="secondary"]
+.Kotlin
+----
+include::{sourcedir}/grooves-example-springboot-kotlin/src/main/kotlin/grooves/boot/kotlin/queries/PatientQuery.kt[tags=documented]
+----
+
+== 5. Run the account query
+
+Call the `computeSnapshot` method inherited from the shared query type. Pass an event position for a version query or a `Date` for a timestamp query. Java EE and JPA return the account directly. The Kotlin wrapper adapts the Flow result back to Reactor and returns a `Mono<PatientAccount>`.
+
+[source,java,role="primary"]
+.Java
+----
+PatientAccount account = patientAccountQuery.computeSnapshot(patient, 4L);
+----
+
+[source,groovy,role="secondary"]
+.Groovy
+----
+def account = patientAccountQuery.computeSnapshot(patient, 4L)
+----
+
+[source,kotlin,role="secondary"]
+.Kotlin
+----
+val account: Mono<PatientAccount> = patientAccountQuery.computeSnapshot(patient, 4L)
+----
+
+For example, suppose the saved account is at version 2 with a balance of $30.
+
+[cols="1,3,2",options="header"]
+|===
+|Version |Account history |Computed balance
+
+|2 |Load the saved account |$30
+|3 |Apply a $25 procedure charge |$55
+|4 |Apply a $10 payment |$45
+|5 |Skip the later charge because it falls outside the cutoff |$45
+|===
+
+The result has a balance of $45 and a last event position of 4.
+
+The complete source includes persistence configuration, snapshot copying, and repository lookups.
+
+* https://github.com/rahulsom/grooves/tree/main/grooves-example-javaee/src/main/java/grooves/example/javaee/queries[Java EE queries]
+* https://github.com/rahulsom/grooves/tree/main/grooves-example-springboot-jpa/src/main/groovy/grooves/boot/jpa/queries[Groovy JPA queries]
+* https://github.com/rahulsom/grooves/tree/main/grooves-example-springboot-kotlin/src/main/kotlin/grooves/boot/kotlin/queries[Kotlin MongoDB queries]

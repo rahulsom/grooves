@@ -1,8 +1,8 @@
 package grooves.example.javaee;
 
-import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import grooves.example.javaee.domain.Patient;
 import grooves.example.javaee.domain.PatientEvent;
+import grooves.example.javaee.domain.PatientSnapshot;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -15,7 +15,7 @@ public class Database {
 
     private final List<PatientEvent> eventList = new ArrayList<>();
     private final List<Patient> patientList = new ArrayList<>();
-    private final List snapshotList = new ArrayList();
+    private final List<PatientSnapshot> snapshotList = new ArrayList();
 
     /**
      * Gets all events in the database.
@@ -43,8 +43,8 @@ public class Database {
      *
      * @return A Stream of type
      */
-    public <T extends Snapshot<?, ?, ?, ?>> Stream<T> snapshots(Class<T> clazz) {
-        return snapshotList.stream().filter(it -> clazz.isAssignableFrom(it.getClass()));
+    public <T extends PatientSnapshot> Stream<T> snapshots(Class<T> clazz) {
+        return snapshotList.stream().filter(clazz::isInstance).map(clazz::cast);
     }
 
     /**
@@ -70,7 +70,7 @@ public class Database {
      *
      * @param snapshot the snapshot to add
      */
-    public void addSnapshot(Snapshot snapshot) {
+    public void addSnapshot(PatientSnapshot snapshot) {
         snapshotList.add(snapshot);
     }
 

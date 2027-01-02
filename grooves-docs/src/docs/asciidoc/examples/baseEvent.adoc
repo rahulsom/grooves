@@ -1,45 +1,36 @@
-Let's start with the PatientEvent first.
-`PatientEvent` is the base event for all events related to `Patient`.
+The core query builder works with your application's own event classes.
+Patient events carry a timestamp for date queries and a position for version queries.
 
 [source,java,indent=0,role="primary"]
 .Java
 ----
-// Some imports omitted
-include::{sourcedir}/grooves-example-javaee/src/main/java/grooves/example/javaee/domain/PatientEvent.java[tags=documented]
+@Data
+public abstract class PatientEvent {
+    private Long id;
+    private Patient aggregate;
+    private Date timestamp;
+    private long position;
+}
 ----
-<1> You'll have to extend `BaseEvent`.
-<2> This is typically transient from a persistence perspective.
-  Since we're using collections for persistence, it doesn't make much difference.
-<3> Timestamp is used for time based filtering and ordering
-<4> Position is used for version based filtering and ordering.
-<5> The aggregate observable allows for lazy fetching of the aggregate.
-  Again, since we're using collections, it doesn't matter.
 
 [source,groovy,indent=0,role="secondary"]
 .Groovy
 ----
-// All imports omitted
-include::{sourcedir}/grooves-example-springboot-jpa/src/main/groovy/grooves/boot/jpa/domain/PatientEvent.groovy[tags=abstract]
+abstract class PatientEvent {
+    Long id
+    Patient aggregate
+    Date timestamp
+    long position
+}
 ----
-<1> You'll have to extend `BaseEvent`.
-<2> This is transient from a persistence perspective.
-<3> Timestamp is used for time based filtering and ordering
-<4> Position is used for version based filtering and ordering.
-<5> The aggregate observable allows for lazy fetching of the aggregate.
-  In our case, it doesn't matter much since we're using JPA, which is blocking in nature.
 
 [source,kotlin,indent=0,role="secondary"]
 .Kotlin
 ----
-// All imports omitted
-include::{sourcedir}/grooves-example-springboot-kotlin/src/main/kotlin/grooves/boot/kotlin/domain/PatientEvent.kt[tags=patientEvent]
+sealed class PatientEvent {
+    var id: String? = null
+    var aggregateId: String? = null
+    lateinit var timestamp: Date
+    var position: Long = 0
+}
 ----
-<1> We're using sealed classes in Kotlin.
-  We'll add more classes inside it as we progress.
-  This helps us achieve completeness without the need to customize the compilation.
-<2> You'll have to extend `BaseEvent`.
-<3> This is transient from a persistence perspective.
-<4> Timestamp is used for time based filtering and ordering
-<5> Position is used for version based filtering and ordering.
-<6> The aggregate observable allows for lazy fetching of the aggregate.
-  In our case, it doesn't matter much since we're using Hibernate, which is blocking in nature.

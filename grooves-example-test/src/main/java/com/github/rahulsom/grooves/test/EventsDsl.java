@@ -1,7 +1,5 @@
 package com.github.rahulsom.grooves.test;
 
-import com.github.rahulsom.grooves.api.events.BaseEvent;
-import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import java.util.Date;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -14,13 +12,12 @@ import lombok.NoArgsConstructor;
  * DSL to simplify writing code with Events.
  *
  * @param <AggregateT> The Aggregate on which this operates
- * @param <EventIdT>   The type of EventT's id
  * @param <EventT>     The type of event on which this operates
  *
  * @author Rahul Somasunderam
  */
 @NoArgsConstructor
-public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT, EventIdT, EventT>> {
+public class EventsDsl<AggregateT, EventT extends ExampleEvent<AggregateT>> {
 
     @Getter(AccessLevel.PROTECTED)
     private static final AtomicLong defaultPositionSupplier = new AtomicLong();
@@ -28,8 +25,6 @@ public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT
     /**
      * Allows executing a consumer with some context to set up events.
      *
-     * @param <SnapshotIdT>     The type of SnapshotT's id
-     * @param <SnapshotT>       The type of Snapshot Generated
      * @param aggregate         The aggregate on which the consumer must operate
      * @param entityConsumer    A Consumer that decides what happens when apply is called on an
      *                          entity
@@ -40,14 +35,14 @@ public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT
      *
      * @return The aggregate after all the code has been executed
      */
-    public <SnapshotIdT, SnapshotT extends Snapshot<AggregateT, SnapshotIdT, EventIdT, EventT>> AggregateT on(
+    public AggregateT on(
             AggregateT aggregate,
             Consumer entityConsumer,
             Supplier<Long> positionSupplier,
             Supplier<Date> timestampSupplier,
-            Consumer<OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> closure) {
+            Consumer<OnSpec<AggregateT, EventT>> closure) {
 
-        OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT> spec = new OnSpec<>();
+        OnSpec<AggregateT, EventT> spec = new OnSpec<>();
         spec.setAggregate(aggregate);
         spec.setEntityConsumer(entityConsumer);
         spec.setTimestampSupplier(timestampSupplier);
@@ -59,8 +54,6 @@ public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT
     /**
      * Allows executing a consumer with some context to set up events.
      *
-     * @param <SnapshotIdT>     The type of SnapshotT's id
-     * @param <SnapshotT>       The type of Snapshot Generated
      * @param aggregate         The aggregate on which the consumer must operate
      * @param entityConsumer    A Consumer that decides what happens when apply is called on an
      *                          entity
@@ -70,19 +63,17 @@ public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT
      *
      * @return The aggregate after all the code has been executed
      */
-    public <SnapshotIdT, SnapshotT extends Snapshot<AggregateT, SnapshotIdT, EventIdT, EventT>> AggregateT on(
+    public AggregateT on(
             AggregateT aggregate,
             Consumer entityConsumer,
             Supplier<Long> positionSupplier,
-            Consumer<OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> closure) {
+            Consumer<OnSpec<AggregateT, EventT>> closure) {
         return on(aggregate, entityConsumer, positionSupplier, Date::new, closure);
     }
 
     /**
      * Allows executing a consumer with some context to set up events.
      *
-     * @param <SnapshotIdT>     The type of SnapshotT's id
-     * @param <SnapshotT>       The type of Snapshot Generated
      * @param aggregate         The aggregate on which the consumer must operate
      * @param entityConsumer    A Consumer that decides what happens when apply is called on an
      *                          entity
@@ -90,10 +81,7 @@ public class EventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT
      *
      * @return The aggregate after all the code has been executed
      */
-    public <SnapshotIdT, SnapshotT extends Snapshot<AggregateT, SnapshotIdT, EventIdT, EventT>> AggregateT on(
-            AggregateT aggregate,
-            Consumer entityConsumer,
-            Consumer<OnSpec<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> closure) {
+    public AggregateT on(AggregateT aggregate, Consumer entityConsumer, Consumer<OnSpec<AggregateT, EventT>> closure) {
         return on(aggregate, entityConsumer, defaultPositionSupplier::incrementAndGet, Date::new, closure);
     }
 }

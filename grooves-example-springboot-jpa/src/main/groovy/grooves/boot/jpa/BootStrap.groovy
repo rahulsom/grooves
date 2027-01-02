@@ -68,7 +68,7 @@ class BootStrap implements InitializingBean {
             zipcodeEventRepository.countByAggregateId(zipcode.id) + 1
         } as Supplier<Long>
         def dateSupplier = { currDate += 1; currDate }
-        new GroovyEventsDsl<Zipcode, Long, ZipcodeEvent>().on(
+        new GroovyEventsDsl<Zipcode, ZipcodeEvent>().on(
                 zipcode, eventSaver, positionSupplier, dateSupplier, closure)
     }
 
@@ -78,7 +78,7 @@ class BootStrap implements InitializingBean {
             patientEventRepository.countByAggregateId(patient.id) + 1
         } as Supplier<Long>
         def dateSupplier = { currDate += 1; currDate }
-        new GroovyEventsDsl<Patient, Long, PatientEvent>().on(
+        new GroovyEventsDsl<Patient, PatientEvent>().on(
                 patient, eventSaver, positionSupplier, dateSupplier, closure)
     }
 
@@ -220,14 +220,14 @@ class BootStrap implements InitializingBean {
             apply new ProcedurePerformed(code: 'GLUCOSETEST', cost: 78.93)
             apply new PaymentMade(amount: 100.25)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
 
             apply new ProcedurePerformed(code: 'ANNUALPHYSICAL', cost: 170.00)
             apply new PaymentMade(amount: 180.00)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
         }
     }
 
@@ -240,14 +240,14 @@ class BootStrap implements InitializingBean {
             apply new ProcedurePerformed(code: 'GLUCOSETEST', cost: 78.93)
             apply new PaymentMade(amount: 100.25)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
 
             apply new ProcedurePerformed(code: 'FLUSHOT', cost: 32.40)
             apply new PaymentMade(amount: 180.00)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
         }
     }
 
@@ -262,19 +262,19 @@ class BootStrap implements InitializingBean {
             apply new PatientEventReverted(revertedEventId: gluc.id)
             def pmt = apply new PaymentMade(amount: 30.00)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
 
             apply new PatientEventReverted(revertedEventId: pmt.id)
             apply new PaymentMade(amount: 60.00)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
 
             apply new PaymentMade(amount: 60.00)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
         }
     }
 
@@ -287,16 +287,16 @@ class BootStrap implements InitializingBean {
             apply new ProcedurePerformed(code: 'ANNUALPHYSICAL', cost: 170.00)
             apply new ProcedurePerformed(code: 'GLUCOSETEST', cost: 78.93)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
         }
 
         on(patient2) {
             apply new PatientCreated(name: 'Freddie Mercury')
             apply new PaymentMade(amount: 100.25)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
         }
 
         currDate += 1
@@ -313,16 +313,16 @@ class BootStrap implements InitializingBean {
             apply new ProcedurePerformed(code: 'ANNUALPHYSICAL', cost: 170.00)
             apply new ProcedurePerformed(code: 'GLUCOSETEST', cost: 78.93)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
         }
 
         on(patient2) {
             apply new PatientCreated(name: 'Sarah Palin')
             apply new PaymentMade(amount: 100.25)
 
-            snapshotWith patientAccountQuery
-            snapshotWith patientHealthQuery
+            snapshotWith(patientAccountQuery.&computeLatestSnapshot)
+            snapshotWith(patientHealthQuery.&computeLatestSnapshot)
         }
 
         currDate += 1

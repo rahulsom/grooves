@@ -38,31 +38,31 @@ interface PatientEventRepository : ReactiveCrudRepository<PatientEvent, String> 
         upperBoundInclusive: Date,
     ): Flux<PatientEvent>
 
-    fun findAllByAggregateIdAndTimestampLessThan(
+    fun findAllByAggregateIdAndTimestampLessThanEqual(
         aggregateId: String,
         snapshotTime: Date,
     ): Flux<PatientEvent>
 }
 
 interface PatientAccountRepository : ReactiveCrudRepository<PatientAccount, String> {
-    fun findByAggregateIdAndLastEventPositionLessThan(
+    fun findFirstByAggregateIdAndLastEventPositionLessThanOrderByLastEventPositionDesc(
         aggregateId: String,
         maxPosition: Long,
     ): Mono<PatientAccount>
 
-    fun findByAggregateIdAndLastEventTimestampLessThan(
+    fun findFirstByAggregateIdAndLastEventTimestampLessThanEqualOrderByLastEventPositionDesc(
         aggregateId: String,
         maxTimestamp: Date,
     ): Mono<PatientAccount>
 }
 
 interface PatientHealthRepository : ReactiveCrudRepository<PatientHealth, String> {
-    fun findByAggregateIdAndLastEventPositionLessThan(
+    fun findFirstByAggregateIdAndLastEventPositionLessThanOrderByLastEventPositionDesc(
         aggregateId: String,
         maxPosition: Long,
     ): Mono<PatientHealth>
 
-    fun findByAggregateIdAndLastEventTimestampLessThan(
+    fun findFirstByAggregateIdAndLastEventTimestampLessThanEqualOrderByLastEventPositionDesc(
         aggregateId: String,
         maxTimestamp: Date,
     ): Mono<PatientHealth>

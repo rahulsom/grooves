@@ -2,48 +2,38 @@ package grooves.boot.kotlin.domain
 
 import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonIgnore
-import com.github.rahulsom.grooves.api.events.BaseEvent
-import com.github.rahulsom.grooves.api.events.DeprecatedBy
-import com.github.rahulsom.grooves.api.events.Deprecates
-import com.github.rahulsom.grooves.api.events.RevertEvent
+import com.github.rahulsom.grooves.test.ExampleEvent
 import grooves.boot.kotlin.BeansHolder
-import grooves.boot.kotlin.repositories.PatientEventRepository
 import grooves.boot.kotlin.repositories.PatientRepository
 import org.reactivestreams.Publisher
 import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Transient
 import reactor.core.publisher.Mono
 import reactor.core.publisher.Mono.empty
-import reactor.core.publisher.Mono.just
 import java.math.BigDecimal
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.function.Supplier
 
 // tag::patientEvent[]
-sealed class PatientEvent : BaseEvent<Patient, String, PatientEvent> { // <1><2>
-
+sealed class PatientEvent : ExampleEvent<Patient> {
     @Id
-    override var id: String? = null
+    var id: String? = null
 
     var aggregateId: String? = null
 
-    @Transient
-    override var revertedBy: RevertEvent<Patient, String, PatientEvent>? = null // <3>
-
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSZ")
-    override lateinit var timestamp: Date // <4>
-    override var position: Long = 0 // <5>
+    lateinit var timestamp: Date
+    var position: Long = 0
 
     fun getType(): String = this.javaClass.simpleName
 
     @JsonIgnore
-    override fun getAggregateObservable(): Publisher<Patient> =
-        // <6>
+    fun getAggregateObservable(): Publisher<Patient> =
         aggregateId?.let {
             BeansHolder.context?.getBean(PatientRepository::class.java)?.findById(it)
         } ?: empty()
 
-    override var aggregate: Patient?
+    var aggregate: Patient?
         @JsonIgnore
         get() = Mono.from(getAggregateObservable()).block()
         set(value) {
@@ -51,15 +41,24 @@ sealed class PatientEvent : BaseEvent<Patient, String, PatientEvent> { // <1><2>
         }
     // end::patientEvent[]
 
+    override fun initialize(
+        owner: Patient,
+        positionSupplier: Supplier<Long>,
+        timestampSupplier: Supplier<Date>,
+    ) {
+        aggregate = owner
+        if (position == 0L) {
+            position = positionSupplier.get()
+        }
+        timestamp = timestampSupplier.get()
+    }
+
     fun getTs(): String = SimpleDateFormat("yyyy-MM-dd").format(timestamp)
 
     // tag::reverted[]
     data class Reverted(
-        override val revertedEventId: String,
-    ) : // <1>
-        PatientEvent(),
-        // <2>
-        RevertEvent<Patient, String, PatientEvent> { // <3>
+        val revertedEventId: String,
+    ) : PatientEvent() {
         fun getAudit(): String = "$id - Revert $revertedEventId"
 
         // end::reverted[]
@@ -70,22 +69,8 @@ sealed class PatientEvent : BaseEvent<Patient, String, PatientEvent> { // <1><2>
 
     data class PatientDeprecates(
         val deprecated: Patient,
-    ) : PatientEvent(),
-        Deprecates<Patient, String, PatientEvent> {
+    ) : PatientEvent() {
         var converseId: String? = null
-
-        @JsonIgnore
-        override fun getConverseObservable(): Publisher<PatientDeprecatedBy> =
-            converseId?.let {
-                val patientEventRepository =
-                    BeansHolder.context?.getBean("patientEventRepository") as PatientEventRepository?
-                patientEventRepository
-                    ?.findById(it)
-                    ?.map { event -> event as PatientDeprecatedBy } ?: empty()
-            } ?: empty()
-
-        @JsonIgnore
-        override fun getDeprecatedObservable(): Publisher<Patient> = just(deprecated)
 
         fun getAudit(): String = "$id - Deprecates $deprecated"
 
@@ -95,30 +80,17 @@ sealed class PatientEvent : BaseEvent<Patient, String, PatientEvent> { // <1><2>
     data class PatientDeprecatedBy(
         val deprecator: Patient,
         val converseId: String,
-    ) : PatientEvent(),
-        DeprecatedBy<Patient, String, PatientEvent> {
-        @JsonIgnore
-        override fun getConverseObservable(): Publisher<PatientDeprecates> {
-            val patientEventRepository =
-                BeansHolder.context?.getBean("patientEventRepository") as PatientEventRepository?
-            return patientEventRepository
-                ?.findById(converseId)
-                ?.map { it as PatientDeprecates } ?: empty()
-        }
-
-        @JsonIgnore
-        override fun getDeprecatorObservable(): Publisher<Patient> = just(deprecator)
-
+    ) : PatientEvent() {
         fun getAudit(): String = "$id - Deprecated by $deprecator"
 
         override fun toString() = "[${getTs()}] #$position: ${getAudit()}"
     }
 
     // tag::created[]
-    sealed class Applicable : PatientEvent() { // <1>
+    sealed class Applicable : PatientEvent() {
         data class Created(
             val name: String,
-        ) : Applicable() { // <2>
+        ) : Applicable() {
             fun getAudit(): String = "$id - Created '$name'"
 
             // end::created[]

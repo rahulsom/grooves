@@ -16,7 +16,7 @@ dependencies {
     implementation(libs.rxjava3)
     implementation(libs.slf4j.api)
     implementation(project(":grooves-example-test"))
-    implementation(project(":grooves-java"))
+    implementation(project(":grooves-core"))
 
     providedCompile(libs.javaee.api)
     providedCompile(libs.jaxb.api)

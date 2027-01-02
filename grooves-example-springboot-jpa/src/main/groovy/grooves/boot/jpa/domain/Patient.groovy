@@ -1,7 +1,6 @@
 package grooves.boot.jpa.domain
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
-import com.github.rahulsom.grooves.groovy.transformations.Aggregate
 
 // tag::documented[]
 import groovy.transform.EqualsAndHashCode
@@ -23,7 +22,6 @@ import jakarta.persistence.*
 ])
 @ToString(includeSuperProperties = true, includeNames = true, includePackage = false)
 @JsonIgnoreProperties(['hibernateLazyInitializer', 'handler'])
-@Aggregate // <1>
 // end::documented[]
 @EqualsAndHashCode(includes = ['uniqueId'])
 // tag::documented[]

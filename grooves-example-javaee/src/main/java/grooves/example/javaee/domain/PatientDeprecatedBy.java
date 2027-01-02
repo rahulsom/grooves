@@ -2,7 +2,6 @@ package grooves.example.javaee.domain;
 
 import static io.reactivex.rxjava3.core.Flowable.just;
 
-import com.github.rahulsom.grooves.api.events.DeprecatedBy;
 import java.util.Objects;
 import javax.xml.bind.annotation.XmlTransient;
 import lombok.Data;
@@ -12,7 +11,7 @@ import org.reactivestreams.Publisher;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class PatientDeprecatedBy extends PatientEvent implements DeprecatedBy<Patient, Long, PatientEvent> {
+public class PatientDeprecatedBy extends PatientEvent {
     @XmlTransient
     private @Nullable PatientDeprecates converse;
 
@@ -22,7 +21,6 @@ public class PatientDeprecatedBy extends PatientEvent implements DeprecatedBy<Pa
         return Objects.requireNonNull(converse, "Converse event has not been set");
     }
 
-    @Override
     @XmlTransient
     public Publisher<PatientDeprecates> getConverseObservable() {
         return just(getConverse());

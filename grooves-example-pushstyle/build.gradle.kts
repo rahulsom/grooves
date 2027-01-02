@@ -33,7 +33,7 @@ dependencies {
     implementation(libs.rxjava3)
     implementation(libs.slf4j.api)
     implementation(libs.sunjaxb.impl)
-    implementation(project(":grooves-api"))
+    implementation(project(":grooves-core"))
 
     jooqGenerator(libs.h2)
 

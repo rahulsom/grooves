@@ -12,29 +12,18 @@ include::{includedir}/hurdles.adoc[leveloffset=1]
 
 == How Grooves solves it
 
-Grooves assumes nothing about your persistence framework or whether you're building a webapp or a batch application.
-Grooves only offers some tools to help you build your own event sourced system.
-
-* Interfaces for the Aggregate, Event (and its special subtypes) and Snapshot.
-* A set of interfaces with default methods that help you write queries.
-* _If you're using groovy_, annotations to mark these and AST Transformations to ensure all event types are covered in a Query implementation.
-
-This allows you to use Grooves with a lot of different frameworks.
-There are examples in the repository for some options you could use.
+Grooves computes snapshots by replaying an aggregate's events.
+The core query builders take callbacks that load events and snapshots, apply business events, and track replay progress.
+Your application supplies the model classes and storage implementation.
 
 == Event Sourcing with Grooves
 
-This section contains example code with annotations that indicate what is being done, and why.
-We will be using 4 different kinds of projects.
+The examples use four storage and delivery setups.
 
-* Java - A java project that uses a few in memory collections as it's storage mechanism.
-  It is written in Java 8, and uses JavaEE.
-  In the case of Java code, we'll be skipping getters and setters to keep examples concise.
-  For the code to actually work, those would be required.
-* Groovy - A project that uses SpringBoot and JPA for persistence.
-  It's written using Groovy. This uses RxJava 3 as the Reactive Streams Framework.
-* Kotlin - This is a SpringBoot Reactive Web project that uses RxMongo for persistence.
-  This example uses Spring Reactor as the Reactive Streams Framework.
+* Java EE loads patient events and snapshots from in-memory collections.
+* Spring Boot JPA uses Groovy and reads patient data through JPA repositories.
+* Spring Boot Kotlin reads patient data from MongoDB with Reactor.
+* The push-style example computes account balances as transactions arrive and stores them with jOOQ.
 
 include::{includedir}/examples/dependencies.adoc[leveloffset=2]
 

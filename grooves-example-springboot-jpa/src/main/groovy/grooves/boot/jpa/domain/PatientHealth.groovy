@@ -1,14 +1,9 @@
 package grooves.boot.jpa.domain
 
 import com.fasterxml.jackson.annotation.JsonFormat
-import com.fasterxml.jackson.annotation.JsonIgnore
-import com.github.rahulsom.grooves.api.snapshots.Snapshot
 import groovy.transform.ToString
-import org.reactivestreams.Publisher
 
 import jakarta.persistence.*
-
-import static io.reactivex.rxjava3.core.Flowable.*
 
 /**
  * Domain Model for Patient Health
@@ -17,7 +12,7 @@ import static io.reactivex.rxjava3.core.Flowable.*
  */
 @Entity
 @ToString(includeSuperProperties = true, includeNames = true, includePackage = false)
-class PatientHealth implements Snapshot<Patient, Long, Long, PatientEvent> {
+class PatientHealth {
 
     @GeneratedValue @Id Long id
 
@@ -27,22 +22,10 @@ class PatientHealth implements Snapshot<Patient, Long, Long, PatientEvent> {
     @Column(nullable = false) Date lastEventTimestamp
 
     @OneToOne Patient deprecatedBy
-    @OneToMany @JoinTable(name = 'PatientHealthDeprecates') Set<Patient> deprecates
+    @OneToMany @JoinTable(name = 'PatientHealthDeprecates') Set<Patient> deprecates = [] as Set
     @ManyToOne Patient aggregate
-    @OneToMany(cascade = CascadeType.ALL) List<Procedure> procedures
+    @OneToMany(cascade = CascadeType.ALL) List<Procedure> procedures = []
     String name
 
     int processingErrors = 0
-
-    @Override @JsonIgnore Publisher<Patient> getAggregateObservable() {
-        aggregate == null ? empty() : just(aggregate)
-    }
-
-    @Override @JsonIgnore Publisher<Patient> getDeprecatedByObservable() {
-        deprecatedBy == null ? empty() : just(deprecatedBy)
-    }
-
-    @Override @JsonIgnore Publisher<Patient> getDeprecatesObservable() {
-        fromIterable(deprecates.toList())
-    }
 }

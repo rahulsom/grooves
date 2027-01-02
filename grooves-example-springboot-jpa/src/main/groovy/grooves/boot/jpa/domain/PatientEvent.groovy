@@ -1,19 +1,12 @@
 package grooves.boot.jpa.domain
 
-import com.github.rahulsom.grooves.api.events.BaseEvent
-import com.github.rahulsom.grooves.api.events.DeprecatedBy
-import com.github.rahulsom.grooves.api.events.Deprecates
-import com.github.rahulsom.grooves.api.events.DisjoinEvent
-import com.github.rahulsom.grooves.api.events.JoinEvent
-import com.github.rahulsom.grooves.api.events.RevertEvent
-import com.github.rahulsom.grooves.groovy.transformations.Event
+import com.github.rahulsom.grooves.test.ExampleEvent
 import groovy.transform.EqualsAndHashCode
 import groovy.transform.ToString
-import org.reactivestreams.Publisher
 
 import jakarta.persistence.*
 
-import static io.reactivex.rxjava3.core.Flowable.*
+import java.util.function.Supplier
 
 /**
  * Domain Model for Patient Event
@@ -25,18 +18,20 @@ import static io.reactivex.rxjava3.core.Flowable.*
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = 'eventType')
 @SuppressWarnings(['AbstractClassWithoutAbstractMethod'])
-abstract class PatientEvent implements BaseEvent<Patient, Long, PatientEvent> {
-    // <1>
+abstract class PatientEvent implements ExampleEvent<Patient> {
 
     @GeneratedValue @Id Long id
-    @Transient RevertEvent<Patient, Long, PatientEvent> revertedBy // <2>
-    @Column(nullable = false) Date timestamp // <3>
-    @Column(nullable = false) long position //<4>
+    @Column(nullable = false) Date timestamp
+    @Column(nullable = false) long position
     @ManyToOne Patient aggregate
 
-    Publisher<Patient> getAggregateObservable() {
-        // <5>
-        aggregate == null ? empty() : just(aggregate)
+    @Override
+    void initialize(Patient owner, Supplier<Long> positionSupplier, Supplier<Date> timestampSupplier) {
+        aggregate = owner
+        if (position == 0) {
+            position = positionSupplier.get()
+        }
+        timestamp = timestampSupplier.get()
     }
 }
 // end::abstract[]
@@ -44,9 +39,7 @@ abstract class PatientEvent implements BaseEvent<Patient, Long, PatientEvent> {
 @ToString(includeSuperProperties = true, includeNames = true, includePackage = false)
 // tag::created[]
 @Entity
-@Event(Patient) // <1>
 class PatientCreated extends PatientEvent {
-    // <2>
     String name
 
     @Override String toString() {
@@ -57,7 +50,6 @@ class PatientCreated extends PatientEvent {
 
 @ToString(includeSuperProperties = true, includeNames = true, includePackage = false)
 @Entity
-@Event(Patient)
 class ProcedurePerformed extends PatientEvent {
     String code
     BigDecimal cost
@@ -69,7 +61,6 @@ class ProcedurePerformed extends PatientEvent {
 
 @ToString(includeSuperProperties = true, includeNames = true, includePackage = false)
 @Entity
-@Event(Patient)
 class PaymentMade extends PatientEvent {
     BigDecimal amount
 
@@ -81,10 +72,8 @@ class PaymentMade extends PatientEvent {
 @ToString(includeSuperProperties = true, includeNames = true, includePackage = false)
 // tag::reverted[]
 @Entity
-class PatientEventReverted extends PatientEvent // <1>
-implements RevertEvent<Patient, Long, PatientEvent> {
-    // <2>
-    Long revertedEventId // <3>
+class PatientEventReverted extends PatientEvent {
+    Long revertedEventId
 
     @Override String toString() {
         "PatientEventReverted(revertedEventId=$revertedEventId)"
@@ -93,17 +82,9 @@ implements RevertEvent<Patient, Long, PatientEvent> {
 // end::reverted[]
 
 @Entity
-class PatientDeprecatedBy extends PatientEvent implements
-DeprecatedBy<Patient, Long, PatientEvent> {
+class PatientDeprecatedBy extends PatientEvent {
     @OneToOne PatientDeprecates converse
     @OneToOne Patient deprecator
-
-    Publisher<PatientDeprecates> getConverseObservable() {
-        just(converse)
-    }
-    Publisher<Patient> getDeprecatorObservable() {
-        just(deprecator)
-    }
 
     @Override String toString() {
         "PatientDeprecatedBy(deprecator=$deprecator)"
@@ -111,17 +92,9 @@ DeprecatedBy<Patient, Long, PatientEvent> {
 }
 
 @Entity
-class PatientDeprecates extends PatientEvent
-implements Deprecates<Patient, Long, PatientEvent> {
+class PatientDeprecates extends PatientEvent {
     @OneToOne PatientDeprecatedBy converse
     @OneToOne Patient deprecated
-
-    Publisher<PatientDeprecatedBy> getConverseObservable() {
-        just(converse)
-    }
-    Publisher<Patient> getDeprecatedObservable() {
-        just(deprecated)
-    }
 
     @Override String toString() {
         "PatientDeprecates(deprecated=$deprecated)"
@@ -130,13 +103,9 @@ implements Deprecates<Patient, Long, PatientEvent> {
 
 @Entity
 @EqualsAndHashCode
-class PatientAddedToZipcode extends PatientEvent implements
-JoinEvent<Patient, Long, PatientEvent, Zipcode> {
+class PatientAddedToZipcode extends PatientEvent {
 
     @ManyToOne Zipcode zipcode
-    @Override Publisher<Zipcode> getJoinAggregateObservable() {
-        just(zipcode)
-    }
 
     @Override String toString() {
         "<${aggregate.uniqueId}> ${timestamp} sent to zipcode ${zipcode.uniqueId}"
@@ -145,13 +114,9 @@ JoinEvent<Patient, Long, PatientEvent, Zipcode> {
 
 @Entity
 @EqualsAndHashCode
-class PatientRemovedFromZipcode extends PatientEvent implements
-DisjoinEvent<Patient, Long, PatientEvent, Zipcode> {
+class PatientRemovedFromZipcode extends PatientEvent {
 
     @ManyToOne Zipcode zipcode
-    @Override Publisher<Zipcode> getJoinAggregateObservable() {
-        just(zipcode)
-    }
 
     @Override String toString() {
         "<${aggregate.uniqueId}> ${timestamp} removed from zipcode ${zipcode.uniqueId}"

@@ -5,15 +5,12 @@ plugins {
 }
 
 dependencies {
-    compileOnly(libs.jetbrains.annotations)
-
     implementation(libs.groovy)
     implementation(libs.groovy.dateutil)
-    implementation(libs.rxjava3)
     implementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.spring.boot.starter.web)
     implementation(project(":grooves-example-test"))
-    implementation(project(":grooves-groovy"))
+    implementation(project(":grooves-core"))
 
     runtimeOnly(libs.activation)
     runtimeOnly(libs.h2)

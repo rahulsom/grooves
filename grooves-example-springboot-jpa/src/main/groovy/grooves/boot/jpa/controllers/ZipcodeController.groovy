@@ -5,7 +5,6 @@ import grooves.boot.jpa.domain.ZipcodePatients
 import grooves.boot.jpa.queries.ZipcodePatientsQuery
 import grooves.boot.jpa.repositories.ZipcodeRepository
 import groovy.util.logging.Slf4j
-import io.reactivex.rxjava3.core.Flowable
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.ResponseEntity
@@ -38,17 +37,11 @@ class ZipcodeController {
             @RequestParam(required = false, name = 'date') @DateTimeFormat(pattern = 'yyyy-MM-dd') Date date) {
         def zipcode = zipcodeRepository.getReferenceById(id)
 
-        def computation = version ?
+        def snapshot = version != null ?
                 zipcodePatientsQuery.computeSnapshot(zipcode, version) :
                 date ?
                 zipcodePatientsQuery.computeSnapshot(zipcode, date) :
                 zipcodePatientsQuery.computeSnapshot(zipcode, Long.MAX_VALUE)
-
-        def resp = Flowable.fromPublisher(computation).blockingFirst()
-
-        if (!resp) {
-            throw new RuntimeException('Could not compute health snapshot')
-        }
-        ResponseEntity.ok(resp.toJson())
+        ResponseEntity.ok(snapshot.toJson())
     }
 }
