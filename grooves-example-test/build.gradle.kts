@@ -15,7 +15,6 @@ dependencies {
     api(libs.junit.api)
     api(libs.junit.params)
     api(libs.okhttp)
-    api(project(":grooves-api"))
 
     compileOnly(libs.jetbrains.annotations)
     compileOnly(libs.lombok)

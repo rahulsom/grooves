@@ -1,17 +1,12 @@
 package grooves.boot.jpa.domain
 
-import com.fasterxml.jackson.annotation.JsonIgnore
-import com.github.rahulsom.grooves.api.snapshots.Join
 import grooves.boot.jpa.util.RepositoryProvider
 import groovy.transform.EqualsAndHashCode
 import groovy.transform.Immutable
-import org.reactivestreams.Publisher
 
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.Id
-
-import static io.reactivex.rxjava3.core.Flowable.*
 
 /**
  * Represents a join between Zipcode and Patient
@@ -20,7 +15,7 @@ import static io.reactivex.rxjava3.core.Flowable.*
  */
 @Entity
 @EqualsAndHashCode(includes = ['aggregateId', 'lastEventPosition',])
-class ZipcodePatients implements Join<Zipcode, Long, Patient, Long, ZipcodeEvent> {
+class ZipcodePatients {
     @GeneratedValue @Id Long id
     long lastEventPosition
     Date lastEventTimestamp
@@ -32,21 +27,10 @@ class ZipcodePatients implements Join<Zipcode, Long, Patient, Long, ZipcodeEvent
         RepositoryProvider.zipcodeRepository.getReferenceById(aggregateId)
     }
 
-    @Override
-    @JsonIgnore
-    Publisher<Zipcode> getAggregateObservable() {
-        aggregateId ? defer { just aggregate } : empty()
-    }
-
     void setAggregate(Zipcode aggregate) {
         this.aggregateId = aggregate.id
     }
 
-    @Override
-    @JsonIgnore
-    Publisher<Zipcode> getDeprecatedByObservable() {
-        deprecatedBy ? just(deprecatedBy) : empty()
-    }
     Long deprecatedById
 
     Zipcode getDeprecatedBy() {
@@ -58,11 +42,6 @@ class ZipcodePatients implements Join<Zipcode, Long, Patient, Long, ZipcodeEvent
         deprecatedById = aggregate.id
     }
 
-    @Override
-    @JsonIgnore
-    Publisher<Zipcode> getDeprecatesObservable() {
-        fromIterable(deprecates)
-    }
     String deprecatesIds
 
     Set<Zipcode> getDeprecates() {

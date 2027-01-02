@@ -4,8 +4,6 @@ import static io.reactivex.rxjava3.core.Flowable.empty;
 import static io.reactivex.rxjava3.core.Flowable.fromIterable;
 import static io.reactivex.rxjava3.core.Flowable.just;
 
-import com.github.rahulsom.grooves.api.snapshots.Snapshot;
-import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
@@ -17,15 +15,13 @@ import org.reactivestreams.Publisher;
 
 // tag::documented[]
 @Data
-public class PatientAccount
-        implements Snapshot<Patient, Long, Long, PatientEvent>, // <1>
-                Serializable {
+public class PatientAccount implements PatientSnapshot {
     private @Nullable Long id;
     private @Nullable Patient aggregate;
     private @Nullable Patient deprecatedBy;
     private List<Patient> deprecates = new ArrayList<>();
-    private long lastEventPosition; // <2>
-    private @Nullable Date lastEventTimestamp; // <3>
+    private long lastEventPosition;
+    private @Nullable Date lastEventTimestamp;
 
     private @Nullable String name;
     private BigDecimal balance = new BigDecimal(0);
@@ -33,26 +29,23 @@ public class PatientAccount
 
     // end::documented[]
 
-    @Override
     @XmlTransient
     // tag::documented[]
-    public Publisher<Patient> getAggregateObservable() { // <4>
+    public Publisher<Patient> getAggregateObservable() {
         return aggregate != null ? just(aggregate) : empty();
     }
 
     // end::documented[]
-    @Override
     @XmlTransient
     // tag::documented[]
-    public Publisher<Patient> getDeprecatedByObservable() { // <5>
+    public Publisher<Patient> getDeprecatedByObservable() {
         return deprecatedBy != null ? just(deprecatedBy) : empty();
     }
 
     // end::documented[]
-    @Override
     @XmlTransient
     // tag::documented[]
-    public Publisher<Patient> getDeprecatesObservable() { // <6>
+    public Publisher<Patient> getDeprecatesObservable() {
         return fromIterable(deprecates);
     }
     // end::documented[]

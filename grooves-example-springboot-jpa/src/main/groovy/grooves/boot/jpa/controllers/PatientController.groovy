@@ -4,7 +4,6 @@ import grooves.boot.jpa.domain.Patient
 import grooves.boot.jpa.queries.PatientAccountQuery
 import grooves.boot.jpa.queries.PatientHealthQuery
 import grooves.boot.jpa.repositories.PatientRepository
-import io.reactivex.rxjava3.core.Flowable
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.ResponseEntity
@@ -42,17 +41,12 @@ class PatientController {
             @RequestParam(required = false, name = 'version') Long version,
             @RequestParam(required = false, name = 'date') @DateTimeFormat(pattern = 'yyyy-MM-dd') Date date) {
         def patient = patientRepository.getReferenceById(id)
-        def computation = version ?
+        def snapshot = version != null ?
                 patientAccountQuery.computeSnapshot(patient, version) :
                 date ?
                 patientAccountQuery.computeSnapshot(patient, date) :
                 patientAccountQuery.computeSnapshot(patient, Long.MAX_VALUE)
-
-        def resp = Flowable.fromPublisher(computation).blockingFirst()
-        if (!resp) {
-            throw new RuntimeException('Could not compute account snapshot')
-        }
-        ResponseEntity.ok(resp)
+        ResponseEntity.ok(snapshot)
     }
 
     @GetMapping('/patient/health/{id}')
@@ -61,16 +55,11 @@ class PatientController {
             @RequestParam(required = false, name = 'version') Long version,
             @RequestParam(required = false, name = 'date') @DateTimeFormat(pattern = 'yyyy-MM-dd') Date date) {
         def patient = patientRepository.getReferenceById(id)
-        def computation = version ?
+        def snapshot = version != null ?
                 patientHealthQuery.computeSnapshot(patient, version) :
                 date ?
                 patientHealthQuery.computeSnapshot(patient, date) :
                 patientHealthQuery.computeSnapshot(patient, Long.MAX_VALUE)
-
-        def resp = Flowable.fromPublisher(computation).blockingFirst()
-        if (!resp) {
-            throw new RuntimeException('Could not compute health snapshot')
-        }
-        ResponseEntity.ok(resp)
+        ResponseEntity.ok(snapshot)
     }
 }

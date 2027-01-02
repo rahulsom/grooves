@@ -1,13 +1,9 @@
 package com.github.rahulsom.grooves.test;
 
-import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
-
-import com.github.rahulsom.grooves.api.events.BaseEvent;
-import com.github.rahulsom.grooves.api.snapshots.Snapshot;
-import com.github.rahulsom.grooves.queries.QuerySupport;
 import java.util.Date;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -20,21 +16,13 @@ import org.slf4j.LoggerFactory;
  * Helps configure the {@code on} method.
  *
  * @param <AggregateT>  The aggregate over which the query executes
- * @param <EventIdT>    The type of the Event's id field
  * @param <EventT>      The type of the Event
- * @param <SnapshotIdT> The type of the Snapshot's id field
- * @param <SnapshotT>   The type of the Snapshot
  *
  * @author Rahul Somasunderam
  */
 @NoArgsConstructor
 @Setter
-public class OnSpec<
-        AggregateT,
-        EventIdT,
-        EventT extends BaseEvent<AggregateT, EventIdT, EventT>,
-        SnapshotIdT,
-        SnapshotT extends Snapshot<AggregateT, SnapshotIdT, EventIdT, EventT>> {
+public class OnSpec<AggregateT, EventT extends ExampleEvent<AggregateT>> {
     @Getter
     private @Nullable AggregateT aggregate;
 
@@ -54,14 +42,10 @@ public class OnSpec<
      * @return The event after persisting
      */
     public <T extends EventT> T apply(T event) {
-        event.setAggregate(Objects.requireNonNull(aggregate));
-
-        if (event.getPosition() == 0) {
-            event.setPosition(Objects.requireNonNull(positionSupplier).get());
-        }
-        // if (event.getTimestamp() == null) {
-        event.setTimestamp(Objects.requireNonNull(timestampSupplier).get());
-        // }
+        event.initialize(
+                Objects.requireNonNull(aggregate),
+                Objects.requireNonNull(positionSupplier),
+                Objects.requireNonNull(timestampSupplier));
 
         Objects.requireNonNull(entityConsumer).accept(event);
 
@@ -69,40 +53,16 @@ public class OnSpec<
     }
 
     /**
-     * Computes and persists a snapshot based on a QueryUtil on the aggregate that this
-     * OnSpec applies on.
+     * Computes and persists a snapshot for this aggregate.
      *
-     * @param <QueryT>      The type of Query to be executed
-     * @param query         The Query Util to compute the snapshot
-     * @param beforePersist Code to execute before persisting the snapshot.
-     *
-     * @return The snapshot after persisting
+     * @param <SnapshotT> the type of snapshot
+     * @param compute the function that computes the snapshot
+     * @return the persisted snapshot
      */
-    public <QueryT extends QuerySupport<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> SnapshotT snapshotWith(
-            QueryT query, Consumer<SnapshotT> beforePersist) {
-
-        final var snapshotT = fromPublisher(query.computeSnapshot(Objects.requireNonNull(aggregate), Long.MAX_VALUE))
-                .blockingFirst();
-
-        beforePersist.accept(snapshotT);
-        Objects.requireNonNull(entityConsumer).accept(snapshotT);
-
-        log.info("Persisted {}", snapshotT);
-
-        return snapshotT;
-    }
-
-    /**
-     * Computes and persists a snapshot based on a QueryUtil on the aggregate that this
-     * OnSpec applies on.
-     *
-     * @param <QueryT> The type of Query to be executed
-     * @param query    The Query Util to compute the snapshot
-     *
-     * @return The snapshot after persisting
-     */
-    public <QueryT extends QuerySupport<AggregateT, EventIdT, EventT, SnapshotIdT, SnapshotT>> SnapshotT snapshotWith(
-            QueryT query) {
-        return snapshotWith(query, snapshotT -> {});
+    public <SnapshotT> SnapshotT snapshotWith(Function<AggregateT, SnapshotT> compute) {
+        var snapshot = compute.apply(Objects.requireNonNull(aggregate));
+        Objects.requireNonNull(entityConsumer).accept(snapshot);
+        log.info("Persisted {}", snapshot);
+        return snapshot;
     }
 }

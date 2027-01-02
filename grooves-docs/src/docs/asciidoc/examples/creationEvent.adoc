@@ -1,39 +1,22 @@
-Next up, let's look at our first event, `PatientCreated`.
+A patient creation event provides the initial name for the account and health projections. The other business events record procedures and payments. Kotlin groups these business events in a sealed `Applicable` class so the compiler can check the projection's `when` expression for completeness.
 
 [source,java,indent=0,role="primary"]
 .Java
 ----
 include::{sourcedir}/grooves-example-javaee/src/main/java/grooves/example/javaee/domain/PatientCreated.java[tags=documented]
 ----
-<1> The `@Event` annotation is the second step to achieving completeness of events.
-  It accepts as a param, the Aggregate over which it applies.
-<2> For most events you're interested in as a user, you'll just have to extend `PatientEvent`.
 
 [source,groovy,indent=0,role="secondary"]
 .Groovy
 ----
 include::{sourcedir}/grooves-example-springboot-jpa/src/main/groovy/grooves/boot/jpa/domain/PatientEvent.groovy[tags=created]
 ----
-<1> The `@Event` annotation is the second step to achieving completeness of events.
-  It accepts as a param, the Aggregate over which it applies.
-<2> For most events you're interested in as a user, you'll just have to extend `PatientEvent`.
 
 [source,kotlin,indent=0,role="secondary"]
 .Kotlin
 ----
-sealed class PatientEvent : BaseEvent<...> {
+sealed class PatientEvent {
     // ... skipping stuff already there ...
 include::{sourcedir}/grooves-example-springboot-kotlin/src/main/kotlin/grooves/boot/kotlin/domain/PatientEvent.kt[tags=created]
 }
 ----
-<1> First we create a sealed class within the `PatientEvent` called `Applicable`.
-  What we call it doesn't matter.
-  All application events will go there.
-<2> For most events you're interested in as a user, you'll just have to extend `Applicable`.
-
-In our example, we'll have two more business events.
-
-* `ProcedurePerformed` that gives you a procedure code and the cost
-* `PaymentMade` which gives you the amount paid
-
-Please look at the source to see how they are implemented.

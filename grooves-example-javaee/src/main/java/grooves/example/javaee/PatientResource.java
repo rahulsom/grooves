@@ -1,7 +1,5 @@
 package grooves.example.javaee;
 
-import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
-
 import grooves.example.javaee.domain.Patient;
 import grooves.example.javaee.domain.PatientAccount;
 import grooves.example.javaee.domain.PatientHealth;
@@ -81,19 +79,11 @@ public class PatientResource {
             throw new NotFoundException("No patient with id " + id);
         }
 
-        final var computation = version != null
+        return version != null
                 ? patientHealthQuery.computeSnapshot(patient, version)
                 : date != null
                         ? patientHealthQuery.computeSnapshot(patient, date)
                         : patientHealthQuery.computeSnapshot(patient, Long.MAX_VALUE);
-
-        final var patientHealth = fromPublisher(computation).blockingFirst();
-
-        if (patientHealth == null) {
-            throw new RuntimeException("Could not compute account snapshot");
-        }
-
-        return patientHealth;
     }
 
     /**
@@ -118,18 +108,10 @@ public class PatientResource {
             throw new NotFoundException("No patient with id " + id);
         }
 
-        final var computation = version != null
+        return version != null
                 ? patientAccountQuery.computeSnapshot(patient, version)
                 : date != null
                         ? patientAccountQuery.computeSnapshot(patient, date)
                         : patientAccountQuery.computeSnapshot(patient, Long.MAX_VALUE);
-
-        final var patientAccount = fromPublisher(computation).blockingFirst();
-
-        if (patientAccount == null) {
-            throw new RuntimeException("Could not compute account snapshot");
-        }
-
-        return patientAccount;
     }
 }

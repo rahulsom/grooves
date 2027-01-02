@@ -1,6 +1,5 @@
 package com.github.rahulsom.grooves.test;
 
-import com.github.rahulsom.grooves.api.events.BaseEvent;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import java.util.Date;
@@ -12,14 +11,13 @@ import lombok.NoArgsConstructor;
  * Events DSL with great support for Groovy Closures.
  *
  * @param <AggregateT> The Aggregate on which this operates
- * @param <EventIdT>   The Type of Event's id field
  * @param <EventT>     The type of event on which this operates
  *
  * @author Rahul Somasunderam
  */
 @NoArgsConstructor
-public class GroovyEventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<AggregateT, EventIdT, EventT>>
-        extends EventsDsl<AggregateT, EventIdT, EventT> {
+public class GroovyEventsDsl<AggregateT, EventT extends ExampleEvent<AggregateT>>
+        extends EventsDsl<AggregateT, EventT> {
 
     /**
      * Allows executing a consumer with some context to set up events.
@@ -41,7 +39,7 @@ public class GroovyEventsDsl<AggregateT, EventIdT, EventT extends BaseEvent<Aggr
             Supplier<Date> timestampSupplier,
             @DelegatesTo(OnSpec.class) Closure closure) {
 
-        OnSpec<AggregateT, EventIdT, EventT, ?, ?> spec = new OnSpec<>();
+        OnSpec<AggregateT, EventT> spec = new OnSpec<>();
         spec.setAggregate(aggregate);
         spec.setEntityConsumer(entityConsumer);
         spec.setTimestampSupplier(timestampSupplier);

@@ -1,22 +1,15 @@
 package grooves.boot.kotlin
 
-import com.github.rahulsom.grooves.api.snapshots.Snapshot
-import com.github.rahulsom.grooves.queries.QuerySupport
 import com.github.rahulsom.grooves.test.OnSpec
 import grooves.boot.kotlin.domain.Patient
 import grooves.boot.kotlin.domain.PatientEvent
 import grooves.boot.kotlin.domain.PatientEvent.Applicable.Created
 import grooves.boot.kotlin.domain.PatientEvent.Applicable.PaymentMade
 import grooves.boot.kotlin.domain.PatientEvent.Applicable.ProcedurePerformed
-import grooves.boot.kotlin.queries.PatientAccountQuery
-import grooves.boot.kotlin.queries.PatientHealthQuery
-import grooves.boot.kotlin.repositories.PatientAccountRepository
 import grooves.boot.kotlin.repositories.PatientBlockingRepository
 import grooves.boot.kotlin.repositories.PatientEventBlockingRepository
-import grooves.boot.kotlin.repositories.PatientHealthRepository
 import jakarta.annotation.PostConstruct
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.data.repository.reactive.ReactiveCrudRepository
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
 import java.text.SimpleDateFormat
@@ -27,10 +20,6 @@ import java.util.TimeZone
 class BootStrap(
     @param:Autowired val patientRepository: PatientBlockingRepository,
     @param:Autowired val patientEventRepository: PatientEventBlockingRepository,
-    @param:Autowired val patientAccountQuery: PatientAccountQuery,
-    @param:Autowired val patientHealthQuery: PatientHealthQuery,
-    @param:Autowired val patientAccountRepository: PatientAccountRepository,
-    @param:Autowired val patientHealthRepository: PatientHealthRepository,
 ) {
     @PostConstruct
     fun init() {
@@ -48,14 +37,8 @@ class BootStrap(
             it.apply(ProcedurePerformed("GLUCOSETEST", BigDecimal("78.93")))
             it.apply(PaymentMade(BigDecimal("100.25")))
 
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
-
             it.apply(ProcedurePerformed("ANNUALPHYSICAL", BigDecimal("170.00")))
             it.apply(PaymentMade(BigDecimal("180.00")))
-
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
         }
     }
 
@@ -66,14 +49,8 @@ class BootStrap(
             it.apply(ProcedurePerformed("GLUCOSETEST", BigDecimal("78.93")))
             it.apply(PaymentMade(BigDecimal("100.25")))
 
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
-
             it.apply(ProcedurePerformed("FLUSHOT", BigDecimal("32.40")))
             it.apply(PaymentMade(BigDecimal("180.00")))
-
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
         }
     }
 
@@ -89,19 +66,10 @@ class BootStrap(
 
             val pmt = it.apply(PaymentMade(BigDecimal("30.00")))
 
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
-
             it.apply(PatientEvent.Reverted(pmt.id!!))
             it.apply(PaymentMade(BigDecimal("60.00")))
 
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
-
             it.apply(PaymentMade(BigDecimal("60.00")))
-
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
         }
     }
 
@@ -111,18 +79,12 @@ class BootStrap(
             it.apply(Created("Farrokh Bulsara"))
             it.apply(ProcedurePerformed("ANNUALPHYSICAL", BigDecimal("170.00")))
             it.apply(ProcedurePerformed("GLUCOSE", BigDecimal("78.93")))
-
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
         }
 
         val patient2 = patientRepository.save(Patient("46"))
         on(patient2) {
             it.apply(Created("Freddie Mercury"))
             it.apply(PaymentMade(BigDecimal("100.25")))
-
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
         }
 
         currDate.add(Calendar.DATE, 1)
@@ -135,18 +97,12 @@ class BootStrap(
             it.apply(Created("Tina Fey"))
             it.apply(ProcedurePerformed("ANNUALPHYSICAL", BigDecimal("170.00")))
             it.apply(ProcedurePerformed("GLUCOSE", BigDecimal("78.93")))
-
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
         }
 
         val patient2 = patientRepository.save(Patient("48"))
         on(patient2) {
             it.apply(Created("Sarah Palin"))
             it.apply(PaymentMade(BigDecimal("100.25")))
-
-            snapshotWith(it, patientAccountQuery, patientAccountRepository)
-            snapshotWith(it, patientHealthQuery, patientHealthRepository)
         }
 
         currDate.add(Calendar.DATE, 1)
@@ -159,21 +115,6 @@ class BootStrap(
             it.apply(PatientEvent.Reverted(mergeEvent.converseId))
         }
     }
-
-    private fun <
-        SnapshotT : Snapshot<Patient, String, String, PatientEvent>,
-        QueryT : QuerySupport<Patient, String, PatientEvent, String, SnapshotT>,
-    > snapshotWith(
-        @Suppress("unused") it: OnSpec<
-            Patient,
-            String,
-            PatientEvent,
-            String,
-            out Snapshot<Patient, String, String, PatientEvent>,
-        >,
-        @Suppress("unused") query: QueryT,
-        @Suppress("unused") repository: ReactiveCrudRepository<SnapshotT, String>,
-    ) = null
 
     /**
      *
@@ -222,7 +163,7 @@ class BootStrap(
     fun on(
         patient: Patient,
         closure: (
-            OnSpec<Patient, String, PatientEvent, String, out Snapshot<Patient, String, String, PatientEvent>>,
+            OnSpec<Patient, PatientEvent>,
         ) -> Unit,
     ): Patient {
         val eventSaver: (Any) -> Unit = {
@@ -236,7 +177,7 @@ class BootStrap(
             currDate.time
         }
         return com.github.rahulsom.grooves.test
-            .EventsDsl<Patient, String, PatientEvent>()
+            .EventsDsl<Patient, PatientEvent>()
             .on(
                 patient,
                 eventSaver,

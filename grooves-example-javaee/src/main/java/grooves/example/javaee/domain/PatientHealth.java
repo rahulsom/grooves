@@ -4,7 +4,6 @@ import static io.reactivex.rxjava3.core.Flowable.empty;
 import static io.reactivex.rxjava3.core.Flowable.fromIterable;
 import static io.reactivex.rxjava3.core.Flowable.just;
 
-import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Date;
@@ -15,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
 @Data
-public class PatientHealth implements Snapshot<Patient, Long, Long, PatientEvent>, Serializable {
+public class PatientHealth implements PatientSnapshot { // <1>
     /**
      * The procedures performed on this patient.
      */
@@ -46,19 +45,16 @@ public class PatientHealth implements Snapshot<Patient, Long, Long, PatientEvent
      */
     private @Nullable String name;
 
-    @Override
     @XmlTransient
     public Publisher<Patient> getAggregateObservable() {
         return aggregate != null ? just(aggregate) : empty();
     }
 
-    @Override
     @XmlTransient
     public Publisher<Patient> getDeprecatedByObservable() {
         return deprecatedBy != null ? just(deprecatedBy) : empty();
     }
 
-    @Override
     @XmlTransient
     public Publisher<Patient> getDeprecatesObservable() {
         return fromIterable(deprecates);

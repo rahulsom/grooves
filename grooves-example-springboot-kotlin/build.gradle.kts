@@ -15,7 +15,7 @@ dependencies {
     implementation(libs.spring.boot.starter.data.mongodb)
     implementation(libs.spring.boot.starter.data.mongodb.reactive)
     implementation(libs.spring.boot.starter.webflux)
-    implementation(project(":grooves-api"))
+    implementation(project(":grooves-core"))
     implementation(project(":grooves-example-test"))
 
     runtimeOnly(libs.activation)

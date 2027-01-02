@@ -1,8 +1,5 @@
 package grooves.example.javaee;
 
-import static io.reactivex.rxjava3.core.Flowable.fromPublisher;
-
-import com.github.rahulsom.grooves.api.snapshots.Snapshot;
 import com.github.rahulsom.grooves.test.EventsDsl;
 import com.github.rahulsom.grooves.test.OnSpec;
 import grooves.example.javaee.domain.Patient;
@@ -11,6 +8,7 @@ import grooves.example.javaee.domain.PatientDeprecatedBy;
 import grooves.example.javaee.domain.PatientDeprecates;
 import grooves.example.javaee.domain.PatientEvent;
 import grooves.example.javaee.domain.PatientEventReverted;
+import grooves.example.javaee.domain.PatientSnapshot;
 import grooves.example.javaee.domain.PaymentMade;
 import grooves.example.javaee.domain.ProcedurePerformed;
 import grooves.example.javaee.queries.PatientAccountQuery;
@@ -97,14 +95,14 @@ public class BootStrap {
             it.apply(new ProcedurePerformed(GLUCOSE_TEST_NAME, new BigDecimal(GLUCOSE_TEST_COST)));
             it.apply(new PaymentMade(new BigDecimal("100.25")));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
 
             it.apply(new ProcedurePerformed(ANNUAL_PHYSICAL_NAME, new BigDecimal(ANNUAL_PHYSICAL_COST)));
             it.apply(new PaymentMade(new BigDecimal("180.00")));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
         });
     }
 
@@ -117,14 +115,14 @@ public class BootStrap {
             it.apply(new ProcedurePerformed(GLUCOSE_TEST_NAME, new BigDecimal(GLUCOSE_TEST_COST)));
             it.apply(new PaymentMade(new BigDecimal("100.25")));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
 
             it.apply(new ProcedurePerformed(FLU_SHOT_NAME, new BigDecimal(FLU_SHOT_COST)));
             it.apply(new PaymentMade(new BigDecimal("180.00")));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
         });
     }
 
@@ -140,19 +138,19 @@ public class BootStrap {
             it.apply(new PatientEventReverted(Objects.requireNonNull(gluc.getId())));
             final var pmt = (PaymentMade) it.apply(new PaymentMade(new BigDecimal("30.00")));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
 
             it.apply(new PatientEventReverted(Objects.requireNonNull(pmt.getId())));
             it.apply(new PaymentMade(new BigDecimal("60.00")));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
 
             it.apply(new PaymentMade(new BigDecimal("60.00")));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
         });
     }
 
@@ -165,8 +163,8 @@ public class BootStrap {
             it.apply(new ProcedurePerformed(ANNUAL_PHYSICAL_NAME, new BigDecimal(ANNUAL_PHYSICAL_COST)));
             it.apply(new ProcedurePerformed(GLUCOSE_TEST_NAME, new BigDecimal(GLUCOSE_TEST_COST)));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
         });
 
         on(patient2, it -> {
@@ -174,8 +172,8 @@ public class BootStrap {
             it.apply(new PatientCreated(name));
             it.apply(new PaymentMade(new BigDecimal("100.25")));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
         });
 
         final var calendar = Calendar.getInstance();
@@ -195,8 +193,8 @@ public class BootStrap {
             it.apply(new ProcedurePerformed(ANNUAL_PHYSICAL_NAME, new BigDecimal(ANNUAL_PHYSICAL_COST)));
             it.apply(new ProcedurePerformed(GLUCOSE_TEST_NAME, new BigDecimal(GLUCOSE_TEST_COST)));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
         });
 
         on(patient2, it -> {
@@ -204,8 +202,8 @@ public class BootStrap {
             it.apply(new PatientCreated(name));
             it.apply(new PaymentMade(new BigDecimal("100.25")));
 
-            it.snapshotWith(patientAccountQuery);
-            it.snapshotWith(patientHealthQuery);
+            it.snapshotWith(patientAccountQuery::computeLatestSnapshot);
+            it.snapshotWith(patientHealthQuery::computeLatestSnapshot);
         });
 
         final var calendar = Calendar.getInstance();
@@ -255,7 +253,7 @@ public class BootStrap {
 
         database.addEvent(e1);
         database.addEvent(e2);
-        return fromPublisher(e2.getConverseObservable()).blockingSingle();
+        return e1;
     }
 
     private Date date(String yyyyMMdd) {
@@ -266,21 +264,19 @@ public class BootStrap {
         }
     }
 
-    private Patient on(Patient patient, Consumer<OnSpec> closure) {
+    private Patient on(Patient patient, Consumer<OnSpec<Patient, PatientEvent>> closure) {
         final Consumer<?> eventSaver = object -> {
             if (object instanceof PatientEvent patientEvent) {
                 patientEvent.setId(idGenerator++);
                 database.addEvent(patientEvent);
-            } else if (object instanceof Snapshot snapshot) {
+            } else if (object instanceof PatientSnapshot snapshot) {
                 snapshot.setId(idGenerator++);
                 database.addSnapshot(snapshot);
             }
         };
 
         Supplier<Long> positionSupplier = () -> database.events()
-                        .filter(x -> fromPublisher(x.getAggregateObservable())
-                                .blockingSingle()
-                                .equals(patient))
+                        .filter(x -> Objects.equals(patient, x.getAggregate()))
                         .count()
                 + 1;
 
@@ -292,7 +288,7 @@ public class BootStrap {
             return currDate;
         };
 
-        EventsDsl<Patient, Long, PatientEvent> dsl = new EventsDsl<>();
+        EventsDsl<Patient, PatientEvent> dsl = new EventsDsl<>();
         return dsl.on(patient, eventSaver, positionSupplier, dateSupplier, closure::accept);
     }
 }
